@@ -49,33 +49,35 @@ const SignIn = () => {
   };
 
   return (
-    <>
-      <div className="p-6 min-h-screen bg-[#FAFAFA]">
+    <div className="min-h-dvh overflow-x-hidden bg-[#FAFAFA] px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-[360px]:px-6 min-[360px]:pt-6">
+      <div className="mx-auto w-full max-w-87.5">
+        {/* Header */}
         <IoArrowBackSharp
           onClick={() => navigate(-1)}
-          className="text-[#1D1B20] w-6 h-6 cursor-pointer"
+          className="h-6 w-6 cursor-pointer text-[#1D1B20]"
         />
 
-        <div className="flex flex-col mt-10 gap-1.25">
-          <h5 className="font-semibold text-[20px] text-[#1A2B4C]">
+        <div className="mt-6 flex flex-col gap-1.25">
+          <h5 className="text-[20px] font-semibold text-[#1A2B4C]">
             Welcome Back
           </h5>
-          <p className="font-normal text-[14px] text-[#2C3E50] ">
+          <p className="text-[14px] font-normal text-[#2C3E50]">
             Sign in to continue to KoloCart
           </p>
         </div>
 
-        <div className="h-151.25 bg-white mt-4 max-w-87.5 ml-4 border border-[#D9D9D9] px-6 pt-8 pb-10 flex flex-col">
+        {/* Card: always right under the header */}
+        <div className="mt-4 flex min-h-151.25 w-full flex-col border border-[#D9D9D9] bg-white px-4 pt-8 pb-10 min-[360px]:px-6">
           {/* Fields mapped from the declarator */}
           <div className="flex flex-col gap-4">
             {fields.map((field) => (
               <div key={field.name}>
-                <div className="flex items-end justify-between mb-2">
+                <div className="mb-2 flex items-end justify-between">
                   <label className="text-[14px] font-medium text-[#1E1E1E]">
                     {field.label}
                   </label>
                   {field.name === "password" && (
-                    <span className="text-[11px] font-medium text-[#1E1E1E] cursor-pointer">
+                    <span className="cursor-pointer text-[11px] font-medium text-[#1E1E1E]">
                       Forgot password?
                     </span>
                   )}
@@ -91,10 +93,9 @@ const SignIn = () => {
                     placeholder={field.placeholder}
                     value={values[field.name]}
                     onChange={(e) => handleChange(field.name, e.target.value)}
-                    className={`w-full h-11 rounded-md border border-[#D9D9D9] px-4 py-3 
-                  h-[40px] text-[16px] text-[#1A2B4C] font-normal placeholder:text-[#B3B3B3] focus:outline-none focus:border-[#1A2B4C] ${
-                    field.name === "password" ? "pr-11" : ""
-                  }`}
+                    className={`h-[40px] w-full min-w-0 rounded-md border border-[#D9D9D9] px-4 py-3 text-[16px] font-normal text-[#1A2B4C] placeholder:text-[#B3B3B3] focus:border-[#1A2B4C] focus:outline-none ${
+                      field.name === "password" ? "pr-11" : ""
+                    }`}
                   />
                   {field.name === "password" && (
                     <button
@@ -103,12 +104,12 @@ const SignIn = () => {
                       aria-label={
                         showPassword ? "Hide password" : "Show password"
                       }
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7F8C8D] cursor-pointer"
+                      className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#7F8C8D]"
                     >
                       {showPassword ? (
-                        <BsEyeFill className="w-5 h-5" />
+                        <BsEyeFill className="h-5 w-5" />
                       ) : (
-                        <BsEyeSlashFill className="w-5 h-5" />
+                        <BsEyeSlashFill className="h-5 w-5" />
                       )}
                     </button>
                   )}
@@ -118,12 +119,12 @@ const SignIn = () => {
           </div>
 
           {/* Remember me */}
-          <label className="flex items-center gap-2 mt-3 text-[13px] text-[#1A2B4C] cursor-pointer">
+          <label className="mt-3 flex cursor-pointer items-center gap-2 text-[13px] text-[#1A2B4C]">
             <input
               type="checkbox"
               checked={remember}
               onChange={(e) => setRemember(e.target.checked)}
-              className="w-3.5 h-3.5 accent-[#1A2B4C]"
+              className="h-3.5 w-3.5 accent-[#1A2B4C]"
             />
             Remember me
           </label>
@@ -133,48 +134,48 @@ const SignIn = () => {
             type="button"
             onClick={handleSubmit}
             disabled={!isValid}
-            className={`w-full h-11 rounded-md mt-6 text-white text-[14px] font-medium ${
+            className={`mt-6 h-11 w-full rounded-md text-[14px] font-medium text-white ${
               isValid
-                ? "bg-[#1A2B4C] cursor-pointer"
-                : "bg-[#1A2B4C]/60 cursor-not-allowed"
+                ? "cursor-pointer bg-[#1A2B4C]"
+                : "cursor-not-allowed bg-[#1A2B4C]/60"
             }`}
           >
             Sign In
           </button>
 
-          <p className="text-center font-semibold text-[16px] text-[#2C3E50] mt-5">OR</p>
+          <p className="mt-5 text-center text-[16px] font-semibold text-[#2C3E50]">
+            OR
+          </p>
 
           {/* Social buttons */}
           <button
             type="button"
-            className="w-full h-11 rounded-md mt-5 border border-[#1A2B4C] bg-white flex items-center justify-center gap-2 text-[16px] font-semibold text-[#1A2B4C] cursor-pointer"
+            className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#1A2B4C] bg-white text-[16px] font-semibold text-[#1A2B4C]"
           >
-            <FcGoogle className="w-6 h-6" />
+            <FcGoogle className="h-6 w-6" />
             Continue with Google
           </button>
           <button
             type="button"
-            className="w-full h-11 rounded-md mt-3 border border-[#1A2B4C] bg-white flex items-center justify-center gap-2 text-[16px] font-semibold text-[#1A2B4C] cursor-pointer"
+            className="mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#1A2B4C] bg-white text-[16px] font-semibold text-[#1A2B4C]"
           >
-            <FaApple className="w-6 h-6 text-black" />
+            <FaApple className="h-6 w-6 text-black" />
             Continue with Apple
           </button>
 
           {/* Bottom link, pushed to the bottom of the card */}
-          <p className="mt-auto text-center text-[16px] font-semibold text-[#1A2B4C]">
+          <p className="mt-auto pt-6 text-center text-[16px] font-semibold text-[#1A2B4C]">
             Don't have an account?{" "}
             <span
-              onClick={() => {
-                navigate("/signup");
-              }}
-              className="font-semibold text-[16px] cursor-pointer"
+              onClick={() => navigate("/signup")}
+              className="cursor-pointer text-[16px] font-semibold"
             >
               Sign up
             </span>
           </p>
         </div>
       </div>
-    </>
+    </div>
   );
 };
 

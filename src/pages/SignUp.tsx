@@ -105,23 +105,25 @@ const SignUp = () => {
   };
 
   return (
-    <>
-      <div className="p-6 min-h-screen bg-[#FAFAFA]">
+    <div className="min-h-dvh overflow-x-hidden bg-[#FAFAFA] px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-[360px]:px-6 min-[360px]:pt-6">
+      <div className="mx-auto w-full max-w-87.5">
+        {/* Header */}
         <IoArrowBackSharp
           onClick={() => navigate(-1)}
-          className="text-[#1D1B20] w-6 h-6 cursor-pointer"
+          className="h-6 w-6 cursor-pointer text-[#1D1B20]"
         />
 
-        <div className="flex flex-col mt-4 gap-1.25">
-          <h5 className="font-semibold text-[20px] text-[#1A2B4C]">
+        <div className="mt-4 flex flex-col gap-1.25">
+          <h5 className="text-[20px] font-semibold text-[#1A2B4C]">
             Create Account
           </h5>
-          <p className="font-normal text-[14px] text-[#2C3E50] ">
+          <p className="text-[14px] font-normal text-[#2C3E50]">
             Let's get you started
           </p>
         </div>
 
-        <div className="min-h-151.25 bg-white mt-4 max-w-87.5 ml-4 border border-[#D9D9D9] px-6 pt-8 pb-10 flex flex-col">
+        {/* Card: always right under the header */}
+        <div className="mt-4 flex min-h-151.25 w-full flex-col border border-[#D9D9D9] bg-white px-4 pt-8 pb-10 min-[360px]:px-6">
           {/* Fields mapped from the declarator */}
           <div className="flex flex-col gap-4">
             {fields.map((field) => {
@@ -132,7 +134,7 @@ const SignUp = () => {
 
               return (
                 <div key={field.name}>
-                  <label className="block mb-2 text-[14px] font-medium text-[#1E1E1E]">
+                  <label className="mb-2 block text-[14px] font-medium text-[#1E1E1E]">
                     {field.label}
                   </label>
                   <div className="relative">
@@ -142,12 +144,11 @@ const SignUp = () => {
                       placeholder={field.placeholder}
                       value={values[field.name]}
                       onChange={(e) => handleChange(field.name, e.target.value)}
-                      className={`w-full rounded-md border px-4 py-3 
-                  h-[40px] text-[16px] text-[#1A2B4C] font-normal placeholder:text-[#B3B3B3] focus:outline-none focus:border-[#1A2B4C] ${
-                    field.name === "confirmPassword" && showMismatch
-                      ? "border-[#E74C3C]"
-                      : "border-[#D9D9D9]"
-                  } ${isPasswordField ? "pr-11" : ""}`}
+                      className={`h-[40px] w-full min-w-0 rounded-md border px-4 py-3 text-[16px] font-normal text-[#1A2B4C] placeholder:text-[#B3B3B3] focus:border-[#1A2B4C] focus:outline-none ${
+                        field.name === "confirmPassword" && showMismatch
+                          ? "border-[#E74C3C]"
+                          : "border-[#D9D9D9]"
+                      } ${isPasswordField ? "pr-11" : ""}`}
                     />
                     {isPasswordField && (
                       <button
@@ -160,12 +161,12 @@ const SignUp = () => {
                         aria-label={
                           isVisible ? "Hide password" : "Show password"
                         }
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7F8C8D] cursor-pointer"
+                        className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#7F8C8D]"
                       >
                         {isVisible ? (
-                          <BsEyeFill className="w-5 h-5" />
+                          <BsEyeFill className="h-5 w-5" />
                         ) : (
-                          <BsEyeSlashFill className="w-5 h-5" />
+                          <BsEyeSlashFill className="h-5 w-5" />
                         )}
                       </button>
                     )}
@@ -205,12 +206,12 @@ const SignUp = () => {
           </div>
 
           {/* Terms checkbox */}
-          <label className="flex items-start gap-2 mt-5 text-[14px] pl-1.5 text-[#1E1E1E] cursor-pointer font-normal">
+          <label className="mt-5 flex cursor-pointer items-start gap-2 pl-1.5 text-[14px] font-normal text-[#1E1E1E]">
             <input
               type="checkbox"
               checked={agreed}
               onChange={(e) => setAgreed(e.target.checked)}
-              className="w-4 h-4 shrink-0 accent-[#1A2B4C] mt-2"
+              className="mt-2 h-4 w-4 shrink-0 accent-[#1A2B4C]"
             />
             I agree to the terms &amp; conditions and the privacy policy
           </label>
@@ -220,31 +221,28 @@ const SignUp = () => {
             type="button"
             onClick={handleSubmit}
             disabled={!isValid}
-            className={`w-full h-12 p-3 rounded-lg mt-10 text-white
-               text-[16px] font-semibold ${
-                 isValid
-                   ? "bg-[#1A2B4C] cursor-pointer"
-                   : "bg-[#1A2B4C]/60 cursor-not-allowed"
-               }`}
+            className={`mt-10 h-12 w-full rounded-lg p-3 text-[16px] font-semibold text-white ${
+              isValid
+                ? "cursor-pointer bg-[#1A2B4C]"
+                : "cursor-not-allowed bg-[#1A2B4C]/60"
+            }`}
           >
             Create Account
           </button>
 
-          {/* Bottom link, pushed to the bottom of the card */}
+          {/* Bottom link */}
           <p className="mt-2 text-center text-[16px] font-semibold text-[#1A2B4C]">
             Already have an account?{" "}
             <span
-              onClick={() => {
-                navigate("/login");
-              }}
-              className="font-semibold text-[16px] cursor-pointer whitespace-nowrap"
+              onClick={() => navigate("/login")}
+              className="cursor-pointer whitespace-nowrap text-[16px] font-semibold"
             >
               Sign In
             </span>
           </p>
         </div>
       </div>
-    </>
+    </div>
   );
 };
 
