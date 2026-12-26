@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { IoArrowBackSharp } from "react-icons/io5";
 import { BsEyeFill, BsEyeSlashFill } from "react-icons/bs";
@@ -8,44 +8,179 @@ import { FaApple } from "react-icons/fa";
 // Change this to the page users should land on after signing in
 const HOME_PATH = "/location";
 
+// Backend sign-in endpoint (same VITE_API_URL setup as the sign up page)
+const API_URL = new URL(
+  "/api/v1/auth/sign-in",
+  import.meta.env.VITE_API_URL?.trim() ||
+    "https://kolocart-backend.onrender.com",
+).href;
+
+// Where the login token and the profile are saved in the browser
+const TOKEN_KEY = "token";
+const USER_KEY = "kolocart_user"; // the account page reads this
+
+const REQUEST_TIMEOUT_MS = 90_000;
+
+// Google sign in starts on the backend (same VITE_API_URL setup)
+const GOOGLE_URL = new URL(
+  "/api/v1/auth/google",
+  import.meta.env.VITE_API_URL?.trim() ||
+    "https://kolocart-backend.onrender.com",
+).href;
+
+// A full page visit, not fetch, so the browser can follow Google's redirects
+const continueWithGoogle = () => window.location.assign(GOOGLE_URL);
+
 // The declarator: add, remove or reorder fields here and the form follows.
 const fields = [
   {
-    name: "phone",
-    label: "Phone Number",
-    type: "tel",
-    placeholder: "+234 ********",
+    name: "email",
+    label: "Email Address",
+    type: "email",
+    placeholder: "you@example.com",
+    autoComplete: "email",
   },
   {
     name: "password",
     label: "Password",
     type: "password",
     placeholder: "*********",
+    autoComplete: "current-password",
   },
 ] as const;
 
 type FieldName = (typeof fields)[number]["name"];
 
+// Matches the API docs. The email is lowercased exactly as sign up does it.
+const buildPayload = (v: Record<FieldName, string>) => ({
+  email: v.email.toLowerCase(),
+  password: v.password,
+});
+
+// Returns the first non-empty string, used to find the server's messages
+const firstText = (...candidates: unknown[]): string | undefined =>
+  candidates.find((c): c is string => typeof c === "string" && c.trim() !== "");
+
+type ServerUser = { fullName?: string; email?: string; number?: string };
+
+type ServerResponse = {
+  message?: unknown;
+  error?: unknown;
+  errors?: { msg?: unknown; message?: unknown }[];
+  token?: unknown;
+  accessToken?: unknown;
+  user?: ServerUser;
+  data?: { token?: unknown; accessToken?: unknown; user?: ServerUser };
+} | null;
+
+// Saves whatever the server says about the user, for the account page
+const saveUser = (email: string, user?: ServerUser) => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(USER_KEY) ?? "{}");
+    // Never carry one person's details over to another account
+    const previous = saved.email === email ? saved : {};
+    localStorage.setItem(
+      USER_KEY,
+      JSON.stringify({
+        ...previous,
+        email,
+        ...(user?.fullName && { fullName: user.fullName }),
+        ...(user?.number && { phone: user.number }),
+      }),
+    );
+  } catch {
+    // storage unavailable: signing in still works
+  }
+};
+
+// "Remember me" on: stays after the browser is closed.
+// Off: cleared when the tab or browser is closed.
+const saveToken = (token: string, remember: boolean) => {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+    (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+  } catch {
+    // storage unavailable: the user just won't stay logged in
+  }
+};
+
 const SignIn = () => {
   const navigate = useNavigate();
   const [values, setValues] = useState<Record<FieldName, string>>({
-    phone: "",
+    email: "",
     password: "",
   });
   const [remember, setRemember] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleChange = (name: FieldName, value: string) => {
-    // Phone accepts digits only (also cleans up pasted text)
-    const cleaned = name === "phone" ? value.replace(/\D/g, "") : value;
-    setValues((prev) => ({ ...prev, [name]: cleaned }));
+    // No spaces, the same rule as sign up
+    setValues((prev) => ({ ...prev, [name]: value.replace(/\s/g, "") }));
+    setErrorMsg("");
   };
 
-  const isValid = values.phone.trim() !== "" && values.password !== "";
+  const isFilled = values.email !== "" && values.password !== "";
+  const canSubmit = isFilled && !isSubmitting;
 
-  const handleSubmit = () => {
-    if (!isValid) return;
-    navigate(HOME_PATH);
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!canSubmit) return;
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(values.email)) {
+      setErrorMsg("Enter a valid email address.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMsg("");
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+      const payload = buildPayload(values);
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include", // lets the browser keep the session cookie
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      const data: ServerResponse = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        setErrorMsg(
+          firstText(
+            data?.message,
+            data?.error,
+            data?.errors?.[0]?.msg,
+            data?.errors?.[0]?.message,
+          ) ?? "Sign in failed. Please try again.",
+        );
+        return;
+      }
+
+      const token = firstText(
+        data?.token,
+        data?.accessToken,
+        data?.data?.token,
+        data?.data?.accessToken,
+      );
+      if (token) saveToken(token, remember);
+      saveUser(payload.email, data?.user ?? data?.data?.user);
+
+      navigate(HOME_PATH);
+    } catch {
+      setErrorMsg(
+        "Couldn't reach the server. Check your connection and try again.",
+      );
+    } finally {
+      clearTimeout(timeout);
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -67,13 +202,20 @@ const SignIn = () => {
         </div>
 
         {/* Card: always right under the header */}
-        <div className="mt-4 flex min-h-151.25 w-full flex-col border border-[#D9D9D9] bg-white px-4 pt-8 pb-10 min-[360px]:px-6">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="mt-4 flex min-h-151.25 w-full flex-col border border-[#D9D9D9] bg-white px-4 pt-8 pb-10 min-[360px]:px-6"
+        >
           {/* Fields mapped from the declarator */}
           <div className="flex flex-col gap-4">
             {fields.map((field) => (
               <div key={field.name}>
                 <div className="mb-2 flex items-end justify-between">
-                  <label className="text-[14px] font-medium text-[#1E1E1E]">
+                  <label
+                    htmlFor={`signin-${field.name}`}
+                    className="text-[14px] font-medium text-[#1E1E1E]"
+                  >
                     {field.label}
                   </label>
                   {field.name === "password" && (
@@ -84,12 +226,16 @@ const SignIn = () => {
                 </div>
                 <div className="relative">
                   <input
+                    id={`signin-${field.name}`}
+                    name={field.name}
                     type={
                       field.name === "password" && showPassword
                         ? "text"
                         : field.type
                     }
-                    inputMode={field.name === "phone" ? "numeric" : undefined}
+                    autoComplete={field.autoComplete}
+                    autoCapitalize="none"
+                    spellCheck={false}
                     placeholder={field.placeholder}
                     value={values[field.name]}
                     onChange={(e) => handleChange(field.name, e.target.value)}
@@ -131,17 +277,27 @@ const SignIn = () => {
 
           {/* Sign In button */}
           <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!isValid}
+            type="submit"
+            disabled={!canSubmit}
+            aria-busy={isSubmitting}
             className={`mt-6 h-11 w-full rounded-md text-[14px] font-medium text-white ${
-              isValid
+              canSubmit
                 ? "cursor-pointer bg-[#1A2B4C]"
                 : "cursor-not-allowed bg-[#1A2B4C]/60"
             }`}
           >
-            Sign In
+            {isSubmitting ? "Signing in..." : "Sign In"}
           </button>
+
+          {/* Server error (wrong details, no connection...) */}
+          {errorMsg && (
+            <p
+              role="alert"
+              className="mt-3 text-center text-[12px] font-normal text-[#E74C3C]"
+            >
+              {errorMsg}
+            </p>
+          )}
 
           <p className="mt-5 text-center text-[16px] font-semibold text-[#2C3E50]">
             OR
@@ -150,6 +306,7 @@ const SignIn = () => {
           {/* Social buttons */}
           <button
             type="button"
+            onClick={continueWithGoogle}
             className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#1A2B4C] bg-white text-[16px] font-semibold text-[#1A2B4C]"
           >
             <FcGoogle className="h-6 w-6" />
@@ -173,7 +330,7 @@ const SignIn = () => {
               Sign up
             </span>
           </p>
-        </div>
+        </form>
       </div>
     </div>
   );

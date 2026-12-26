@@ -1,10 +1,32 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { IoArrowBackSharp } from "react-icons/io5";
 import { BsEyeFill, BsEyeSlashFill } from "react-icons/bs";
+import { FcGoogle } from "react-icons/fc";
 
-// Change this to the page users should land on after creating an account
-const AFTER_SIGNUP_PATH = "/home";
+// The route that shows your verification page
+const AFTER_SIGNUP_PATH = "/verify";
+
+// Backend sign-up endpoint. VITE_API_URL (in .env) can be the server address
+// alone or the full sign-up URL: the path below is used either way.
+const API_URL = new URL(
+  "/api/v1/auth/sign-up",
+  import.meta.env.VITE_API_URL?.trim() ||
+    "https://kolocart-backend.onrender.com",
+).href;
+
+// A sleeping server can take a while to wake up, so wait before giving up
+const REQUEST_TIMEOUT_MS = 90_000;
+
+// Google sign in starts on the backend (same VITE_API_URL setup)
+const GOOGLE_URL = new URL(
+  "/api/v1/auth/google",
+  import.meta.env.VITE_API_URL?.trim() ||
+    "https://kolocart-backend.onrender.com",
+).href;
+
+// A full page visit, not fetch, so the browser can follow Google's redirects
+const continueWithGoogle = () => window.location.assign(GOOGLE_URL);
 
 // The declarator: add, remove or reorder fields here and the form follows.
 const fields = [
@@ -13,28 +35,42 @@ const fields = [
     label: "Full Name",
     type: "text",
     placeholder: "******  ****",
+    autoComplete: "name",
+  },
+  {
+    name: "email",
+    label: "Email Address",
+    type: "email",
+    placeholder: "you@example.com",
+    autoComplete: "email",
   },
   {
     name: "phone",
     label: "Phone Number",
     type: "tel",
     placeholder: "+234 ********",
+    autoComplete: "tel",
   },
   {
     name: "password",
     label: "Password",
     type: "password",
     placeholder: "*********",
+    autoComplete: "new-password",
   },
   {
     name: "confirmPassword",
     label: "Confirm Password",
     type: "password",
     placeholder: "*********",
+    autoComplete: "new-password",
   },
 ] as const;
 
 type FieldName = (typeof fields)[number]["name"];
+
+// Basic shape check: something@something.something
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 // What makes a correct password. Add or edit rules here and the checklist follows.
 const passwordRules = [
@@ -48,17 +84,58 @@ const passwordRules = [
   },
 ];
 
+// Turns 0912..., 912... or 234912... into the +234912... format the server uses
+const formatNumber = (phone: string) => {
+  if (phone.startsWith("234")) return `+${phone}`;
+  if (phone.startsWith("0")) return `+234${phone.slice(1)}`;
+  return `+234${phone}`;
+};
+
+// What is sent to the backend. These names match the API docs for /sign-up.
+const buildPayload = (v: Record<FieldName, string>) => ({
+  fullName: v.fullName.trim(),
+  email: v.email.toLowerCase(),
+  number: formatNumber(v.phone),
+  password: v.password,
+});
+
+// Returns the first non-empty string, used to find the server's error message
+const firstText = (...candidates: unknown[]): string | undefined =>
+  candidates.find((c): c is string => typeof c === "string" && c.trim() !== "");
+
+// Pulls a readable error out of whatever shape the backend responds with
+const getErrorMessage = (data: unknown): string => {
+  const d = data as {
+    message?: unknown;
+    error?: unknown;
+    errors?: { msg?: unknown; message?: unknown }[];
+  } | null;
+
+  return (
+    firstText(
+      d?.message,
+      d?.error,
+      d?.errors?.[0]?.msg,
+      d?.errors?.[0]?.message,
+    ) ?? "Sign up failed. Please try again."
+  );
+};
+
 const SignUp = () => {
   const navigate = useNavigate();
   const [values, setValues] = useState<Record<FieldName, string>>({
     fullName: "",
+    email: "",
     phone: "",
     password: "",
     confirmPassword: "",
   });
   const [agreed, setAgreed] = useState(false);
+  const [emailTouched, setEmailTouched] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleChange = (name: FieldName, value: string) => {
     let cleaned = value;
@@ -68,8 +145,8 @@ const SignUp = () => {
       cleaned = value.replace(/\D/g, "");
     }
 
-    if (name === "password" || name === "confirmPassword") {
-      // Passwords can't contain spaces
+    if (name === "email" || name === "password" || name === "confirmPassword") {
+      // Emails and passwords can't contain spaces
       cleaned = value.replace(/\s/g, "");
     }
 
@@ -83,26 +160,94 @@ const SignUp = () => {
     }
 
     setValues((prev) => ({ ...prev, [name]: cleaned }));
+    setErrorMsg(""); // clear the server error as soon as the user edits
   };
 
+  const emailIsValid = EMAIL_PATTERN.test(values.email);
+  // Only complain after the user leaves the field, not while they are typing
+  const showEmailError = emailTouched && values.email !== "" && !emailIsValid;
   const passwordsMatch = values.password === values.confirmPassword;
   const showMismatch = values.confirmPassword !== "" && !passwordsMatch;
   const passwordIsStrong = passwordRules.every((rule) =>
     rule.test(values.password),
   );
 
-  const isValid =
-    values.fullName.trim() !== "" &&
-    values.phone.trim() !== "" &&
-    passwordIsStrong &&
-    values.confirmPassword !== "" &&
-    passwordsMatch &&
-    agreed;
+  // The button can be clicked as soon as every field has something in it
+  const isFilled = Object.values(values).every((v) => v.trim() !== "");
 
-  const handleSubmit = () => {
-    if (!isValid) return;
-    navigate(AFTER_SIGNUP_PATH);
+  // What still needs fixing, shown when the button is clicked
+  const getFormProblem = () => {
+    if (!emailIsValid) return "Enter a valid email address.";
+    if (!passwordIsStrong) return "Your password doesn't meet all the rules.";
+    if (!passwordsMatch) return "Passwords do not match.";
+    if (!agreed) return "Tick the box to accept the terms and privacy policy.";
+    return "";
   };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault(); // stop the browser reloading the page
+    if (!isFilled || isSubmitting) return; // ignore repeat taps
+
+    const problem = getFormProblem();
+    if (problem) {
+      setErrorMsg(problem);
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMsg("");
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildPayload(values)),
+        signal: controller.signal,
+      });
+
+      // The body may be empty or not JSON, so don't let parsing crash the flow
+      const data = await res.json().catch(() => null);
+
+      // A sign up is already waiting for its code, so go and enter it
+      if (res.status === 409 && /pending/i.test(getErrorMessage(data))) {
+        navigate(AFTER_SIGNUP_PATH, {
+          state: { email: values.email.toLowerCase() },
+        });
+        return;
+      }
+
+      if (!res.ok) {
+        setErrorMsg(getErrorMessage(data));
+        return;
+      }
+
+      // Remember the details so the account page can show them
+      const { fullName, email, number } = buildPayload(values);
+      localStorage.setItem(
+        "kolocart_user",
+        JSON.stringify({ fullName, email, phone: number }),
+      );
+
+      // Hand the email to the verification page
+      navigate(AFTER_SIGNUP_PATH, {
+        state: { email: values.email.toLowerCase() },
+      });
+    } catch {
+      setErrorMsg(
+        controller.signal.aborted
+          ? "The server took too long to respond. Your account may already exist, so try signing in before you sign up again."
+          : "Couldn't reach the server. Check your connection and try again.",
+      );
+    } finally {
+      clearTimeout(timeout);
+      setIsSubmitting(false);
+    }
+  };
+
+  const canSubmit = isFilled && !isSubmitting;
 
   return (
     <div className="min-h-dvh overflow-x-hidden bg-[#FAFAFA] px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-[360px]:px-6 min-[360px]:pt-6">
@@ -123,7 +268,11 @@ const SignUp = () => {
         </div>
 
         {/* Card: always right under the header */}
-        <div className="mt-4 flex min-h-151.25 w-full flex-col border border-[#D9D9D9] bg-white px-4 pt-8 pb-10 min-[360px]:px-6">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="mt-4 flex min-h-151.25 w-full flex-col border border-[#D9D9D9] bg-white px-4 pt-8 pb-10 min-[360px]:px-6"
+        >
           {/* Fields mapped from the declarator */}
           <div className="flex flex-col gap-4">
             {fields.map((field) => {
@@ -131,23 +280,43 @@ const SignUp = () => {
                 field.name === "password" || field.name === "confirmPassword";
               const isVisible =
                 field.name === "password" ? showPassword : showConfirmPassword;
+              const hasError =
+                (field.name === "email" && showEmailError) ||
+                (field.name === "confirmPassword" && showMismatch);
+              const inputId = `signup-${field.name}`;
 
               return (
                 <div key={field.name}>
-                  <label className="mb-2 block text-[14px] font-medium text-[#1E1E1E]">
+                  <label
+                    htmlFor={inputId}
+                    className="mb-2 block text-[14px] font-medium text-[#1E1E1E]"
+                  >
                     {field.label}
                   </label>
                   <div className="relative">
                     <input
+                      id={inputId}
+                      name={field.name}
                       type={isPasswordField && isVisible ? "text" : field.type}
                       inputMode={field.name === "phone" ? "numeric" : undefined}
+                      autoComplete={field.autoComplete}
+                      autoCapitalize={
+                        field.name === "fullName" ? "words" : "none"
+                      }
+                      spellCheck={false}
                       placeholder={field.placeholder}
                       value={values[field.name]}
                       onChange={(e) => handleChange(field.name, e.target.value)}
-                      className={`h-[40px] w-full min-w-0 rounded-md border px-4 py-3 text-[16px] font-normal text-[#1A2B4C] placeholder:text-[#B3B3B3] focus:border-[#1A2B4C] focus:outline-none ${
-                        field.name === "confirmPassword" && showMismatch
+                      onBlur={
+                        field.name === "email"
+                          ? () => setEmailTouched(true)
+                          : undefined
+                      }
+                      aria-invalid={hasError}
+                      className={`h-[40px] w-full min-w-0 rounded-md border px-4 py-3 text-[16px] font-normal text-[#1A2B4C] placeholder:text-[#B3B3B3] focus:outline-none ${
+                        hasError
                           ? "border-[#E74C3C]"
-                          : "border-[#D9D9D9]"
+                          : "border-[#D9D9D9] focus:border-[#1A2B4C]"
                       } ${isPasswordField ? "pr-11" : ""}`}
                     />
                     {isPasswordField && (
@@ -171,6 +340,13 @@ const SignUp = () => {
                       </button>
                     )}
                   </div>
+
+                  {/* Email error */}
+                  {field.name === "email" && showEmailError && (
+                    <p className="mt-2 text-[12px] font-normal text-[#E74C3C]">
+                      Enter a valid email address, like you@example.com
+                    </p>
+                  )}
 
                   {/* Password rules checklist */}
                   {field.name === "password" && (
@@ -210,7 +386,10 @@ const SignUp = () => {
             <input
               type="checkbox"
               checked={agreed}
-              onChange={(e) => setAgreed(e.target.checked)}
+              onChange={(e) => {
+                setAgreed(e.target.checked);
+                setErrorMsg("");
+              }}
               className="mt-2 h-4 w-4 shrink-0 accent-[#1A2B4C]"
             />
             I agree to the terms &amp; conditions and the privacy policy
@@ -218,16 +397,38 @@ const SignUp = () => {
 
           {/* Create Account button */}
           <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!isValid}
+            type="submit"
+            disabled={!canSubmit}
+            aria-busy={isSubmitting}
             className={`mt-10 h-12 w-full rounded-lg p-3 text-[16px] font-semibold text-white ${
-              isValid
+              canSubmit
                 ? "cursor-pointer bg-[#1A2B4C]"
                 : "cursor-not-allowed bg-[#1A2B4C]/60"
             }`}
           >
-            Create Account
+            {isSubmitting ? "Creating account..." : "Create Account"}
+          </button>
+
+          {/* Form or server error (missing terms, email already used, no connection...) */}
+          {errorMsg && (
+            <p
+              role="alert"
+              className="mt-3 text-center text-[12px] font-normal text-[#E74C3C]"
+            >
+              {errorMsg}
+            </p>
+          )}
+
+          <p className="mt-4 text-center text-[16px] font-semibold text-[#2C3E50]">
+            OR
+          </p>
+          <button
+            type="button"
+            onClick={continueWithGoogle}
+            className="mt-4 mb-4 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#1A2B4C] bg-white text-[16px] font-semibold text-[#1A2B4C]"
+          >
+            <FcGoogle className="h-6 w-6" />
+            Continue with Google
           </button>
 
           {/* Bottom link */}
@@ -240,7 +441,7 @@ const SignUp = () => {
               Sign In
             </span>
           </p>
-        </div>
+        </form>
       </div>
     </div>
   );
