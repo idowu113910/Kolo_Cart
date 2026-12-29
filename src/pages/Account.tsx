@@ -21,47 +21,18 @@ import {
   IoMdNotifications,
 } from "react-icons/io";
 import { CiCreditCard1, CiSettings } from "react-icons/ci";
+import {
+  API_BASE,
+  USER_KEY,
+  fetchCurrentUser,
+  loadUser,
+  type User,
+} from "../lib/currentUser";
 
 // Route users go to after logging out
 const LOGIN_PATH = "/login";
-// Where the profile is kept in the browser (the sign up page writes it too)
-const USER_KEY = "kolocart_user";
-
-// Backend endpoints (same VITE_API_URL setup as the other pages)
-const API_BASE =
-  import.meta.env.VITE_API_URL?.trim() ||
-  "https://kolocart-backend.onrender.com";
-const ME_URL = new URL("/api/v1/auth/me", API_BASE).href;
+// Backend endpoint (same VITE_API_URL setup as the other pages)
 const SIGN_OUT_URL = new URL("/api/v1/auth/sign-out", API_BASE).href;
-
-type User = {
-  fullName: string;
-  email: string;
-  phone: string;
-  address: string;
-  photo: string;
-  notifications: boolean;
-};
-
-const emptyUser: User = {
-  fullName: "",
-  email: "",
-  phone: "",
-  address: "",
-  photo: "",
-  notifications: true,
-};
-
-const loadUser = (): User => {
-  try {
-    return {
-      ...emptyUser,
-      ...JSON.parse(localStorage.getItem(USER_KEY) ?? "{}"),
-    };
-  } catch {
-    return emptyUser;
-  }
-};
 
 type Panel =
   | "profile"
@@ -155,30 +126,13 @@ const Account = () => {
 
     const loadProfile = async () => {
       try {
-        const res = await fetch(ME_URL, {
-          credentials: "include", // sends the session cookie
-          signal: controller.signal,
-        });
-        if (res.status === 401) {
+        const me = await fetchCurrentUser(controller.signal);
+        if (!me) {
           clearSession();
           navigate(LOGIN_PATH, { replace: true });
           return;
         }
-        const body = await res.json();
-        const me = body?.data?.user;
-        if (!res.ok || !me?.email) throw new Error("Bad response");
-
-        // Photo and address live only in this browser, so keep them,
-        // but never show them to a different account
-        const saved = loadUser();
-        const next: User = {
-          ...(saved.email === me.email ? saved : emptyUser),
-          fullName: me.fullName ?? "",
-          email: me.email,
-          phone: me.number ?? "",
-        };
-        setUser(next);
-        localStorage.setItem(USER_KEY, JSON.stringify(next));
+        setUser(me);
       } catch {
         if (!controller.signal.aborted) {
           setLoadError("Couldn't load your latest details.");
@@ -193,7 +147,6 @@ const Account = () => {
   const hour = new Date().getHours();
   const greeting =
     hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
-  const firstName = user.fullName.split(" ")[0] || "there";
 
   const open = (next: Panel) => {
     setDraft(user); // start editing from the saved details
@@ -399,8 +352,9 @@ const Account = () => {
               {photoInput((photo) => save({ ...user, photo }))}
             </label>
             <div className="flex min-w-0 flex-col">
+              <p className="truncate text-[14px] text-white">{greeting},</p>
               <h6 className="truncate text-[16px] font-semibold text-white">
-                {greeting}, {firstName}
+                {user.fullName || "there"}
               </h6>
               <p className="truncate text-[16px] font-semibold text-[#FF8C00]">
                 {user.phone || "Add your phone number"}

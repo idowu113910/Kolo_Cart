@@ -17,6 +17,7 @@ import cnc from "../assets/cancel.svg";
 import check from "../assets/checkbox.svg";
 import juice from "../assets/juice.svg";
 import { FaPlus } from "react-icons/fa6";
+import { USER_KEY, fetchCurrentUser, loadUser } from "../lib/currentUser";
 
 // Shown when there is no saved location (user tapped "Not Now") or no name
 const DEFAULT_LOCATION_NAME = "Enugu State";
@@ -137,6 +138,24 @@ const Home = () => {
   );
   const { state } = useLocation();
   const locationName = getLocationName(state);
+
+  // Show the saved name straight away, then refresh it from the server
+  const [fullName, setFullName] = useState(() => loadUser().fullName);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetchCurrentUser(controller.signal)
+      .then((me) => {
+        if (!me) localStorage.removeItem(USER_KEY); // signed out
+        setFullName(me?.fullName ?? "");
+      })
+      .catch(() => {
+        // offline or server asleep: keep showing the saved name
+      });
+
+    return () => controller.abort();
+  }, []);
 
   const openStore = (index: number) => {
     // Keep the router's own history state, add ours on top of it,
@@ -316,14 +335,25 @@ const Home = () => {
   return (
     <>
       <div className="min-h-dvh w-full overflow-x-hidden bg-[#F9F9F9] p-5 pb-24">
-        <div className="flex items-center gap-3">
+        {fullName && (
+          <p className="mb-3 wrap-break-word font-jakarta text-[18px] font-semibold text-[#1A2B4C]">
+            Hello, {fullName}
+          </p>
+        )}
+
+        {/* Tap to get the location again */}
+        <button
+          type="button"
+          onClick={() => navigate("/location")}
+          className="flex w-full cursor-pointer items-center gap-3 text-left"
+        >
           <img src={loc} alt="Location Icon" className="shrink-0" />
 
-          <h3 className="min-w-0 font-jakarta text-[16px] font-semibold leading-tight text-[#7F8C8D]">
+          <span className="min-w-0 wrap-break-word font-jakarta text-[16px] font-semibold leading-tight text-[#7F8C8D]">
             Available in <br />
             <span className="text-[16px] text-[#1A2B4C]">{locationName}</span>
-          </h3>
-        </div>
+          </span>
+        </button>
 
         <div className="searchContainer mt-4 w-full">
           <label

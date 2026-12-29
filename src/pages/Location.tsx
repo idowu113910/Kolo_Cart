@@ -8,7 +8,8 @@ const NEXT_PATH = "/home";
 
 type Status = "idle" | "loading" | "error";
 
-// Turns coordinates into a place name, e.g. "Enugu State".
+// Turns coordinates into a street address, e.g.
+// "12 Ogui Road, Ogui, Enugu, Enugu State".
 // Returns undefined if the lookup fails, so the user can still continue.
 const getPlaceName = async (
   lat: number,
@@ -16,14 +17,26 @@ const getPlaceName = async (
 ): Promise<string | undefined> => {
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=${lat}&lon=${lng}`,
-      { signal: AbortSignal.timeout(5000) },
+      // zoom=18 asks for building and street detail
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat=${lat}&lon=${lng}`,
+      { signal: AbortSignal.timeout(8000) },
     );
     if (!res.ok) return undefined;
 
-    const data = (await res.json()) as { address?: Record<string, string> };
+    const data = (await res.json()) as {
+      display_name?: string;
+      address?: Record<string, string>;
+    };
     const a = data.address ?? {};
-    return a.state ?? a.city ?? a.town ?? a.county ?? a.village;
+    const parts = [
+      a.road && [a.house_number, a.road].filter(Boolean).join(" "),
+      a.neighbourhood ?? a.suburb ?? a.quarter,
+      a.city ?? a.town ?? a.village ?? a.county,
+      a.state,
+    ].filter(Boolean);
+
+    // new Set removes repeats such as "Enugu, Enugu"
+    return [...new Set(parts)].join(", ") || data.display_name;
   } catch {
     return undefined;
   }
@@ -50,16 +63,23 @@ const AllowLocation = () => {
         const lng = position.coords.longitude;
 
         // The button keeps showing "Getting location..." while this runs
-        const name = await getPlaceName(lat, lng);
+        // If the lookup fails, show the coordinates rather than a default place
+        const name =
+          (await getPlaceName(lat, lng)) ??
+          `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 
         const location = {
           lat,
           lng,
           accuracy: position.coords.accuracy,
-          name, // e.g. "Enugu State" (undefined if the lookup failed)
+          name, // the address shown on the home page
         };
         // Saved so other pages can read it, and also passed along to the next page
-        localStorage.setItem("userLocation", JSON.stringify(location));
+        try {
+          localStorage.setItem("userLocation", JSON.stringify(location));
+        } catch {
+          // storage unavailable: the location is still passed along below
+        }
         navigate(NEXT_PATH, { state: { location } });
       },
       (error) => {
@@ -76,7 +96,8 @@ const AllowLocation = () => {
           setErrorMsg("Getting your location took too long. Please try again.");
         }
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+      // maximumAge: 0 asks for a fresh position, not an old cached one
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
   };
 
@@ -95,8 +116,10 @@ const AllowLocation = () => {
         </div>
 
         {/* Bottom card */}
-        <div className="bg-[#1A2B4C]  rounded-tl-[20px]  rounded-tr-[20px]   relative px-6 pt-25 
-        pb-[max(4rem,env(safe-area-inset-bottom))] flex flex-col items-center">
+        <div
+          className="bg-[#1A2B4C]  rounded-tl-[20px]  rounded-tr-[20px]   relative px-6 pt-25 
+        pb-[max(4rem,env(safe-area-inset-bottom))] flex flex-col items-center"
+        >
           <h5 className="font-bold text-[28px] text-white text-center ">
             Allow location access
           </h5>
