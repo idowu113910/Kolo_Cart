@@ -17,7 +17,11 @@ import cnc from "../assets/cancel.svg";
 import check from "../assets/checkbox.svg";
 import juice from "../assets/juice.svg";
 import { FaPlus } from "react-icons/fa6";
-import { USER_KEY, fetchCurrentUser, loadUser } from "../lib/currentUser";
+import {
+  USER_KEY,
+  fetchCurrentUser,
+  loadUser,
+} from "../components/CurrentUser";
 
 // Shown when there is no saved location (user tapped "Not Now") or no name
 const DEFAULT_LOCATION_NAME = "Enugu State";
