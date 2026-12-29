@@ -85,11 +85,11 @@ const passwordRules = [
 ];
 
 // Turns 0912..., 912... or 234912... into the +234912... format the server uses
-const formatNumber = (phone: string) => {
-  if (phone.startsWith("234")) return `+${phone}`;
-  if (phone.startsWith("0")) return `+234${phone.slice(1)}`;
-  return `+234${phone}`;
-};
+const formatNumber = (phone: string) =>
+  `+234${phone.replace(/^234/, "").replace(/^0/, "")}`;
+
+// A Nigerian mobile number: +234, then 10 digits starting with 7, 8 or 9
+const PHONE_PATTERN = /^\+234[789]\d{9}$/;
 
 // What is sent to the backend. These names match the API docs for /sign-up.
 const buildPayload = (v: Record<FieldName, string>) => ({
@@ -178,6 +178,8 @@ const SignUp = () => {
   // What still needs fixing, shown when the button is clicked
   const getFormProblem = () => {
     if (!emailIsValid) return "Enter a valid email address.";
+    if (!PHONE_PATTERN.test(formatNumber(values.phone)))
+      return "Enter a valid phone number, like 08031234567.";
     if (!passwordIsStrong) return "Your password doesn't meet all the rules.";
     if (!passwordsMatch) return "Passwords do not match.";
     if (!agreed) return "Tick the box to accept the terms and privacy policy.";
@@ -226,10 +228,14 @@ const SignUp = () => {
 
       // Remember the details so the account page can show them
       const { fullName, email, number } = buildPayload(values);
-      localStorage.setItem(
-        "kolocart_user",
-        JSON.stringify({ fullName, email, phone: number }),
-      );
+      try {
+        localStorage.setItem(
+          "kolocart_user",
+          JSON.stringify({ fullName, email, phone: number }),
+        );
+      } catch {
+        // storage unavailable: the account was still created
+      }
 
       // Hand the email to the verification page
       navigate(AFTER_SIGNUP_PATH, {
