@@ -27,7 +27,7 @@ import {
   fetchCurrentUser,
   loadUser,
   type User,
-} from "../components/CurrentUser";
+} from "../components/userSession";
 
 // Route users go to after logging out
 const LOGIN_PATH = "/login";

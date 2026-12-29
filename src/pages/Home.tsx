@@ -21,7 +21,7 @@ import {
   USER_KEY,
   fetchCurrentUser,
   loadUser,
-} from "../components/CurrentUser";
+} from "../components/userSession";
 
 // Shown when there is no saved location (user tapped "Not Now") or no name
 const DEFAULT_LOCATION_NAME = "Enugu State";
