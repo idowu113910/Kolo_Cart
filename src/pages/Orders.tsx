@@ -242,7 +242,7 @@ export const OrderCard: FC<OrderCardProps> = ({ order, onClick }) => {
       }}
       role="button"
       tabIndex={0}
-      className="flex h-full cursor-pointer flex-col rounded-2xl border border-[#F1F5F9] bg-white p-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.04)]"
+      className="flex h-full min-w-0 cursor-pointer flex-col rounded-2xl border border-[#F1F5F9] bg-white p-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.04)]"
     >
       {/* Image */}
       <div className="relative mb-2.5 w-full pt-[75%]">
@@ -251,13 +251,13 @@ export const OrderCard: FC<OrderCardProps> = ({ order, onClick }) => {
             src={firstItem.product.imageUrl}
             alt={firstItem.product.name}
             loading="lazy"
-            className="absolute left-0 top-0 h-full w-full rounded-xl bg-[#F8FAFC] object-cover"
+            className="absolute top-0 left-0 h-full w-full rounded-xl bg-[#F8FAFC] object-cover"
           />
         )}
       </div>
 
       {/* Name */}
-      <p className="line-clamp-2 min-h-[34px] text-[13px] font-semibold leading-[1.3] text-[#1E293B]">
+      <p className="line-clamp-2 min-h-[34px] text-[13px] leading-[1.3] font-semibold text-[#1E293B]">
         {title}
       </p>
 
@@ -267,8 +267,8 @@ export const OrderCard: FC<OrderCardProps> = ({ order, onClick }) => {
       </p>
 
       {/* Ordered time + open button */}
-      <div className="mt-1.5 flex items-center justify-between">
-        <span className="text-[11px] text-[#94A3B8]">
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        <span className="min-w-0 truncate text-[11px] text-[#94A3B8]">
           Ordered {timeAgo(order.createdAt)}
         </span>
 
@@ -276,7 +276,7 @@ export const OrderCard: FC<OrderCardProps> = ({ order, onClick }) => {
           type="button"
           onClick={handleOpen}
           aria-label={`Open order ${order.orderNumber}`}
-          className="flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg bg-[#EEF0FD] text-[16px] text-[#162544]"
+          className="flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#EEF0FD] text-[16px] text-[#162544]"
         >
           <IoChevronForward />
         </button>
@@ -407,13 +407,15 @@ const Orders: FC = () => {
   });
 
   return (
-    <div className="min-h-dvh bg-[#F9F9F9] font-jakarta">
-      <div className="mx-auto max-w-160 px-4 pb-28 pt-6">
+    <div className="min-h-dvh w-full overflow-x-hidden bg-[#F9F9F9] font-jakarta">
+      <div className="mx-auto w-full max-w-160 px-3 pt-6 pb-28 min-[360px]:px-4 lg:max-w-5xl">
         {/* Heading */}
-        <h1 className="text-[20px] font-semibold text-[#1A2B4C]">My Orders</h1>
+        <h1 className="text-[20px] font-semibold text-[#1A2B4C] md:text-[26px]">
+          My Orders
+        </h1>
 
-        {/* Tabs */}
-        <div className="mt-4 flex items-center justify-between">
+        {/* Tabs: spread out on phones, grouped on wider screens */}
+        <div className="mt-4 flex items-center justify-between gap-2 sm:justify-start sm:gap-8">
           {tabs.map(({ key, label }) => {
             const isActive = activeTab === key;
 
@@ -423,7 +425,7 @@ const Orders: FC = () => {
                 type="button"
                 onClick={() => setActiveTab(key)}
                 aria-current={isActive ? "true" : undefined}
-                className={`cursor-pointer text-[14px] ${
+                className={`cursor-pointer py-1 text-[14px] md:text-[16px] ${
                   isActive ? "text-[#2F80ED] underline" : "text-[#1A2B4C]"
                 }`}
               >
@@ -433,31 +435,31 @@ const Orders: FC = () => {
           })}
         </div>
 
-        {/* Orders list */}
-        <ul className="mt-4 flex flex-col gap-3">
+        {/* Orders: one column, two on large screens */}
+        <ul className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
           {filteredOrders.map((order) => (
-            <li key={order.id}>
+            <li key={order.id} className="min-w-0">
               <button
                 type="button"
                 onClick={() => navigate(`/order/${order.id}`)}
-                className="flex min-h-20 w-full items-center gap-2 rounded-[5px] border border-white bg-white px-2.5 py-2 text-left min-[360px]:gap-3 min-[360px]:px-3"
+                className="flex h-full min-h-20 w-full cursor-pointer items-center gap-2 rounded-[5px] border border-white bg-white px-2.5 py-2 text-left min-[360px]:gap-3 min-[360px]:px-3"
               >
                 <img
                   src={order.image}
-                  alt={order.supermarketName}
+                  alt=""
                   className="h-9 w-9 shrink-0 object-cover min-[360px]:h-10 min-[360px]:w-10"
                 />
 
                 {/* Left column: takes the leftover space and truncates long text */}
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <p className="h-5 truncate font-semibold leading-5 text-[15px] text-[#2C3E50] min-[360px]:text-[16px]">
+                  <p className="truncate text-[14px] leading-5 font-semibold text-[#2C3E50] min-[360px]:text-[16px]">
                     {order.orderNumber}
                   </p>
-                  <p className="h-5 truncate font-normal leading-5 text-[13px] text-[#1A2B4C] min-[360px]:text-[14px]">
+                  <p className="truncate text-[13px] leading-5 text-[#1A2B4C] min-[360px]:text-[14px]">
                     {order.supermarketName}
                   </p>
                   <p
-                    className={`h-5 truncate font-medium leading-5 text-[12px] ${
+                    className={`truncate text-[12px] leading-5 font-medium ${
                       statusColors[order.status] ?? "text-[#FF8C00]"
                     }`}
                   >
@@ -465,9 +467,9 @@ const Orders: FC = () => {
                   </p>
                 </div>
 
-                {/* Right column: never shrinks or wraps */}
-                <div className="flex shrink-0 flex-col items-end whitespace-nowrap ">
-                  <p className="h-5 leading-5 font-semibold text-[16px] text-[#2C3E50]">
+                {/* Right column: the date may wrap on very narrow phones */}
+                <div className="flex max-w-[45%] shrink-0 flex-col items-end text-right">
+                  <p className="text-[14px] leading-5 font-semibold whitespace-nowrap text-[#2C3E50] min-[360px]:text-[16px]">
                     {formatNaira(order.total)}
                   </p>
 
@@ -475,7 +477,7 @@ const Orders: FC = () => {
                     <IoIosArrowForward />
                   </span>
 
-                  <p className="h-5 leading-5 font-medium text-[12px] text-[#2C3E50]">
+                  <p className="text-[11px] leading-5 font-medium text-[#2C3E50] min-[360px]:text-[12px]">
                     {order.time}
                   </p>
                 </div>

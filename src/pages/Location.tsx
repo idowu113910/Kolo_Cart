@@ -42,6 +42,10 @@ const getPlaceName = async (
   }
 };
 
+// Both buttons share one size
+const BUTTON =
+  "min-h-12 w-full max-w-72 shrink-0 rounded-lg bg-white p-3 text-[16px] font-semibold text-[#1A2B4C]";
+
 const AllowLocation = () => {
   const navigate = useNavigate();
   const [status, setStatus] = useState<Status>("idle");
@@ -104,62 +108,59 @@ const AllowLocation = () => {
   const handleNotNow = () => navigate(NEXT_PATH);
 
   return (
-    <>
-      <div className="flex flex-col min-h-dvh bg-[#FAFAFA]">
-        {/* Map */}
-        <div className="flex-1 min-h-[40dvh] w-full overflow-hidden">
-          <img
-            src={mapImg}
-            alt=""
-            className="w-full h-full object-cover object-top"
-          />
-        </div>
-
-        {/* Bottom card */}
-        <div
-          className="bg-[#1A2B4C]  rounded-tl-[20px]  rounded-tr-[20px]   relative px-6 pt-25 
-        pb-[max(4rem,env(safe-area-inset-bottom))] flex flex-col items-center"
-        >
-          <h5 className="font-bold text-[28px] text-white text-center ">
-            Allow location access
-          </h5>
-          <p className="font-normal text-[16px] text-white text-center  max-w-72">
-            We use your location to show nearby supermarkets and delivery
-            options.
-          </p>
-
-          <button
-            type="button"
-            onClick={handleAllow}
-            disabled={status === "loading"}
-            className={`w-68 h-12 p-3 rounded-lg mt-8 bg-white
-                 text-[#1A2B4C] text-[16px] font-semibold ${
-                   status === "loading"
-                     ? "opacity-70 cursor-not-allowed"
-                     : "cursor-pointer "
-                 }`}
-          >
-            {status === "loading"
-              ? "Getting location..."
-              : "Allow While Using App"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleNotNow}
-            className="w-68 h-12 rounded-md mt-4 bg-white text-[#1A2B4C] text-[16px] font-semibold cursor-pointer"
-          >
-            Not Now
-          </button>
-
-          {status === "error" && (
-            <p className="mt-4 text-center text-[12px] font-normal text-[#FFB4AB] max-w-72">
-              {errorMsg}
-            </p>
-          )}
-        </div>
+    // Phones and tablets: map above the card. Large screens: side by side.
+    <div className="flex min-h-dvh w-full flex-col bg-[#FAFAFA] lg:flex-row">
+      {/* Map: the image is positioned so it never pushes the page taller */}
+      <div className="relative min-h-[35dvh] w-full flex-1 overflow-hidden lg:min-h-dvh">
+        <img
+          src={mapImg}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover object-top"
+        />
       </div>
-    </>
+
+      {/* Card */}
+      <div className="flex w-full flex-col items-center rounded-t-[20px] bg-[#1A2B4C] px-6 pt-[min(6rem,6dvh)] pb-[max(min(4rem,6dvh),env(safe-area-inset-bottom))] lg:w-[28rem] lg:shrink-0 lg:justify-center lg:rounded-none lg:py-10">
+        <h1 className="text-center text-[24px] font-bold text-white min-[360px]:text-[28px]">
+          Allow location access
+        </h1>
+        <p className="max-w-72 text-center text-[16px] text-white">
+          We use your location to show nearby supermarkets and delivery options.
+        </p>
+
+        <button
+          type="button"
+          onClick={handleAllow}
+          disabled={status === "loading"}
+          className={`mt-8 ${BUTTON} ${
+            status === "loading"
+              ? "cursor-not-allowed opacity-70"
+              : "cursor-pointer"
+          }`}
+        >
+          {status === "loading"
+            ? "Getting location..."
+            : "Allow While Using App"}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleNotNow}
+          className={`mt-4 cursor-pointer ${BUTTON}`}
+        >
+          Not Now
+        </button>
+
+        {status === "error" && (
+          <p
+            role="alert"
+            className="mt-4 max-w-72 text-center text-[12px] text-[#FFB4AB]"
+          >
+            {errorMsg}
+          </p>
+        )}
+      </div>
+    </div>
   );
 };
 

@@ -38,41 +38,41 @@ const OnBoarding = () => {
   const handleSkip = () => navigate(SIGN_IN_PATH);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-112.5 flex-col overflow-x-hidden pt-[min(3rem,6dvh)] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-x-hidden pt-[min(3rem,4dvh)] pb-[max(1.5rem,env(safe-area-inset-bottom))] md:max-w-2xl lg:max-w-3xl">
       {/* Skip: top right */}
       <div className="flex justify-end px-6">
         <button
           type="button"
           onClick={handleSkip}
-          className="font-semibold text-[#2C3E50] text-[min(16px,4.3vw)] underline cursor-pointer"
+          className="cursor-pointer p-2 text-[16px] font-semibold text-[#2C3E50] underline"
         >
           Skip
         </button>
       </div>
 
-      {/* Slides + dots: centered in the space between Skip and the button */}
-      <div className="flex flex-1 flex-col items-center justify-center gap-[min(2.5rem,5dvh)]">
-        {/* Slider */}
+      {/* Slides + dots: centred in the space between Skip and the button */}
+      <div className="flex flex-1 flex-col items-center justify-center gap-[min(2.5rem,4dvh)] py-4">
         <div className="w-full overflow-hidden">
           <div
-            className="flex transition-transform duration-500 ease-in-out"
+            className="flex transition-transform duration-500 ease-in-out motion-reduce:transition-none"
             style={{ transform: `translateX(-${current * 100}%)` }}
           >
             {slides.map((slide, index) => (
               <div
                 key={index}
+                aria-hidden={index !== current}
                 className="flex w-full shrink-0 flex-col items-center justify-center text-center"
               >
                 <img
                   src={slide.img}
                   alt=""
-                  className="w-[calc(100%-2.5rem)] max-w-100 max-h-[40dvh] object-contain"
+                  className="max-h-[40dvh] w-[calc(100%-2.5rem)] max-w-100 object-contain md:max-h-[45dvh] md:max-w-lg"
                 />
-                <div className="mt-[min(1.75rem,3.5dvh)] w-full px-6">
-                  <h3 className="text-[min(28px,7vw)] font-bold text-[#1A2B4C]">
+                <div className="mt-[min(1.75rem,3.5dvh)] w-full max-w-xl px-6">
+                  <h2 className="text-[clamp(1.25rem,6.5vw,1.75rem)] font-bold text-[#1A2B4C] md:text-[34px]">
                     {slide.title}
-                  </h3>
-                  <p className="mt-2 text-[min(16px,4.3vw)] font-semibold text-[#2C3E50]">
+                  </h2>
+                  <p className="mt-2 text-[clamp(0.875rem,4.3vw,1rem)] font-semibold text-[#2C3E50] md:text-[18px]">
                     {slide.text}
                   </p>
                 </div>
@@ -94,12 +94,12 @@ const OnBoarding = () => {
         </div>
       </div>
 
-      {/* Button: pinned to the bottom, outside the centered block */}
+      {/* Button: at the bottom, outside the centred block */}
       <div className="flex justify-center px-6">
         <button
           type="button"
           onClick={handleNext}
-          className="w-68 max-w-full cursor-pointer rounded-lg bg-[#1A2B4C] p-3 text-[min(20px,5.2vw)] font-semibold text-white transition-transform active:scale-95"
+          className="w-full max-w-80 cursor-pointer rounded-lg bg-[#1A2B4C] p-3 text-[18px] font-semibold text-white transition-transform active:scale-95"
         >
           {isLast ? "Get Started" : "Next"}
         </button>

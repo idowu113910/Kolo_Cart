@@ -256,19 +256,24 @@ const SignUp = () => {
   const canSubmit = isFilled && !isSubmitting;
 
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-[#FAFAFA] px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-[360px]:px-6 min-[360px]:pt-6">
-      <div className="mx-auto w-full max-w-87.5">
+    <div className="flex min-h-dvh w-full flex-col overflow-x-hidden bg-[#FAFAFA] px-3 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-[360px]:px-6 min-[360px]:pt-6 md:py-10">
+      {/* m-auto centres the page when there is room, and scrolls when there isn't */}
+      <div className="m-auto w-full max-w-md lg:max-w-3xl">
         {/* Header */}
-        <IoArrowBackSharp
+        <button
+          type="button"
           onClick={() => navigate(-1)}
-          className="h-6 w-6 cursor-pointer text-[#1D1B20]"
-        />
+          aria-label="Go back"
+          className="-ml-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-[#1D1B20] focus-visible:outline-2 focus-visible:outline-[#1A2B4C]"
+        >
+          <IoArrowBackSharp className="h-6 w-6" />
+        </button>
 
-        <div className="mt-4 flex flex-col gap-1.25">
-          <h5 className="text-[20px] font-semibold text-[#1A2B4C]">
+        <div className="mt-2 flex flex-col gap-1.25">
+          <h1 className="text-[20px] font-semibold text-[#1A2B4C] md:text-[26px]">
             Create Account
-          </h5>
-          <p className="text-[14px] font-normal text-[#2C3E50]">
+          </h1>
+          <p className="text-[14px] font-normal text-[#2C3E50] md:text-[16px]">
             Let's get you started
           </p>
         </div>
@@ -277,10 +282,10 @@ const SignUp = () => {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="mt-4 flex min-h-151.25 w-full flex-col border border-[#D9D9D9] bg-white px-4 pt-8 pb-10 min-[360px]:px-6"
+          className="mt-4 flex w-full flex-col rounded-lg border border-[#D9D9D9] bg-white px-4 py-6 min-[360px]:px-6 sm:p-8 lg:p-10"
         >
-          {/* Fields mapped from the declarator */}
-          <div className="flex flex-col gap-4">
+          {/* Fields: one column on phones and tablets, two on large screens */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-x-6 lg:gap-y-5">
             {fields.map((field) => {
               const isPasswordField =
                 field.name === "password" || field.name === "confirmPassword";
@@ -292,7 +297,12 @@ const SignUp = () => {
               const inputId = `signup-${field.name}`;
 
               return (
-                <div key={field.name}>
+                <div
+                  key={field.name}
+                  className={`min-w-0 ${
+                    field.name === "fullName" ? "lg:col-span-2" : ""
+                  }`}
+                >
                   <label
                     htmlFor={inputId}
                     className="mb-2 block text-[14px] font-medium text-[#1E1E1E]"
@@ -319,7 +329,7 @@ const SignUp = () => {
                           : undefined
                       }
                       aria-invalid={hasError}
-                      className={`h-[40px] w-full min-w-0 rounded-md border px-4 py-3 text-[16px] font-normal text-[#1A2B4C] placeholder:text-[#B3B3B3] focus:outline-none ${
+                      className={`h-11 w-full min-w-0 rounded-md border px-4 text-[16px] font-normal text-[#1A2B4C] placeholder:text-[#B3B3B3] focus:outline-none ${
                         hasError
                           ? "border-[#E74C3C]"
                           : "border-[#D9D9D9] focus:border-[#1A2B4C]"
@@ -336,7 +346,7 @@ const SignUp = () => {
                         aria-label={
                           isVisible ? "Hide password" : "Show password"
                         }
-                        className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#7F8C8D]"
+                        className="absolute top-0 right-0 flex h-11 w-11 cursor-pointer items-center justify-center text-[#7F8C8D]"
                       >
                         {isVisible ? (
                           <BsEyeFill className="h-5 w-5" />
@@ -349,7 +359,7 @@ const SignUp = () => {
 
                   {/* Email error */}
                   {field.name === "email" && showEmailError && (
-                    <p className="mt-2 text-[12px] font-normal text-[#E74C3C]">
+                    <p className="mt-2 text-[12px] font-normal break-words text-[#E74C3C]">
                       Enter a valid email address, like you@example.com
                     </p>
                   )}
@@ -387,66 +397,70 @@ const SignUp = () => {
             })}
           </div>
 
-          {/* Terms checkbox */}
-          <label className="mt-5 flex cursor-pointer items-start gap-2 pl-1.5 text-[14px] font-normal text-[#1E1E1E]">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(e) => {
-                setAgreed(e.target.checked);
-                setErrorMsg("");
-              }}
-              className="mt-2 h-4 w-4 shrink-0 accent-[#1A2B4C]"
-            />
-            I agree to the terms &amp; conditions and the privacy policy
-          </label>
+          {/* Actions stay a comfortable width on wide screens */}
+          <div className="mx-auto w-full max-w-sm">
+            {/* Terms checkbox */}
+            <label className="mt-5 flex cursor-pointer items-start gap-2 text-[14px] font-normal text-[#1E1E1E]">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => {
+                  setAgreed(e.target.checked);
+                  setErrorMsg("");
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#1A2B4C]"
+              />
+              I agree to the terms &amp; conditions and the privacy policy
+            </label>
 
-          {/* Create Account button */}
-          <button
-            type="submit"
-            disabled={!canSubmit}
-            aria-busy={isSubmitting}
-            className={`mt-10 h-12 w-full rounded-lg p-3 text-[16px] font-semibold text-white ${
-              canSubmit
-                ? "cursor-pointer bg-[#1A2B4C]"
-                : "cursor-not-allowed bg-[#1A2B4C]/60"
-            }`}
-          >
-            {isSubmitting ? "Creating account..." : "Create Account"}
-          </button>
-
-          {/* Form or server error (missing terms, email already used, no connection...) */}
-          {errorMsg && (
-            <p
-              role="alert"
-              className="mt-3 text-center text-[12px] font-normal text-[#E74C3C]"
+            {/* Create Account button */}
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              aria-busy={isSubmitting}
+              className={`mt-8 min-h-12 w-full rounded-lg p-3 text-[16px] font-semibold text-white ${
+                canSubmit
+                  ? "cursor-pointer bg-[#1A2B4C]"
+                  : "cursor-not-allowed bg-[#1A2B4C]/60"
+              }`}
             >
-              {errorMsg}
+              {isSubmitting ? "Creating account..." : "Create Account"}
+            </button>
+
+            {/* Form or server error (missing terms, email already used, no connection...) */}
+            {errorMsg && (
+              <p
+                role="alert"
+                className="mt-3 text-center text-[12px] font-normal break-words text-[#E74C3C]"
+              >
+                {errorMsg}
+              </p>
+            )}
+
+            <p className="mt-4 text-center text-[16px] font-semibold text-[#2C3E50]">
+              OR
             </p>
-          )}
-
-          <p className="mt-4 text-center text-[16px] font-semibold text-[#2C3E50]">
-            OR
-          </p>
-          <button
-            type="button"
-            onClick={continueWithGoogle}
-            className="mt-4 mb-4 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#1A2B4C] bg-white text-[16px] font-semibold text-[#1A2B4C]"
-          >
-            <FcGoogle className="h-6 w-6" />
-            Continue with Google
-          </button>
-
-          {/* Bottom link */}
-          <p className="mt-2 text-center text-[16px] font-semibold text-[#1A2B4C]">
-            Already have an account?{" "}
-            <span
-              onClick={() => navigate("/login")}
-              className="cursor-pointer whitespace-nowrap text-[16px] font-semibold"
+            <button
+              type="button"
+              onClick={continueWithGoogle}
+              className="mt-4 mb-4 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#1A2B4C] bg-white px-3 py-2 text-[16px] font-semibold text-[#1A2B4C]"
             >
-              Sign In
-            </span>
-          </p>
+              <FcGoogle className="h-6 w-6 shrink-0" />
+              Continue with Google
+            </button>
+
+            {/* Bottom link */}
+            <p className="mt-2 text-center text-[16px] font-semibold text-[#1A2B4C]">
+              Already have an account?{" "}
+              <button
+                type="button"
+                onClick={() => navigate("/login")}
+                className="cursor-pointer font-semibold whitespace-nowrap"
+              >
+                Sign In
+              </button>
+            </p>
+          </div>
         </form>
       </div>
     </div>

@@ -60,12 +60,13 @@ const menu: { panel: Panel; label: string; Icon: typeof CiSettings }[] = [
   { panel: "settings", label: "Settings", Icon: CiSettings },
 ];
 
+// min-h (not a fixed height) lets long labels wrap on small phones
 const rowClass =
-  "flex w-full cursor-pointer items-center justify-between rounded-xl bg-[#F3EDF7] px-3.5 h-10 mt-4 shadow-[0_2px_6px_2px_rgba(0,0,0,0.15),0_1px_2px_0_rgba(0,0,0,0.3)] active:opacity-80";
+  "flex w-full min-h-10 cursor-pointer items-center justify-between gap-2 rounded-xl bg-[#F3EDF7] px-3.5 py-2 mt-4 text-left shadow-[0_2px_6px_2px_rgba(0,0,0,0.15),0_1px_2px_0_rgba(0,0,0,0.3)] active:opacity-80";
 const inputClass =
-  "h-10 w-full rounded-md border border-[#D9D9D9] px-4 text-[16px] text-[#1A2B4C] focus:border-[#1A2B4C] focus:outline-none";
+  "h-10 w-full min-w-0 rounded-md border border-[#D9D9D9] px-4 text-[16px] text-[#1A2B4C] focus:border-[#1A2B4C] focus:outline-none";
 const buttonClass =
-  "h-12 w-full cursor-pointer rounded-lg bg-[#1A2B4C] text-[16px] font-semibold text-white";
+  "min-h-12 w-full shrink-0 cursor-pointer rounded-lg bg-[#1A2B4C] text-[16px] font-semibold text-white";
 
 // Removes the login details kept in the browser
 const clearSession = () => {
@@ -232,7 +233,7 @@ const Account = () => {
   );
 
   const info = (text: string) => (
-    <p className="text-[14px] text-[#2C3E50]">{text}</p>
+    <p className="text-[14px] wrap-break-word text-[#2C3E50]">{text}</p>
   );
 
   const titles: Record<Panel, string> = {
@@ -254,7 +255,7 @@ const Account = () => {
           <img
             src={draft.photo || pic}
             alt=""
-            className="h-16 w-16 rounded-full object-cover"
+            className="h-16 w-16 shrink-0 rounded-full object-cover"
           />
           Change photo
           {photoInput((photo) => setDraft((prev) => ({ ...prev, photo })))}
@@ -290,13 +291,13 @@ const Account = () => {
     ),
     savings: info("Savings is coming soon."),
     notifications: (
-      <label className="flex items-center justify-between text-[14px] text-[#2C3E50]">
+      <label className="flex items-center justify-between gap-3 text-[14px] text-[#2C3E50]">
         Order updates and offers
         <input
           type="checkbox"
           checked={user.notifications}
           onChange={(e) => save({ ...user, notifications: e.target.checked })}
-          className="h-5 w-5 accent-[#1A2B4C]"
+          className="h-5 w-5 shrink-0 accent-[#1A2B4C]"
         />
       </label>
     ),
@@ -334,84 +335,93 @@ const Account = () => {
   };
 
   return (
-    <>
-      <div className="mt-10 min-h-26.25 w-full rounded-tl-[20px] rounded-tr-[20px] bg-[#1A2B4C] p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-4">
-            {/* Tap the picture to change it */}
-            <label className="relative shrink-0 cursor-pointer">
-              <img
-                src={user.photo || pic}
-                alt="Profile"
-                className="h-16 w-16 rounded-full object-cover"
-              />
-              <span className="absolute right-0 bottom-0 flex h-6 w-6 items-center justify-center rounded-full bg-[#FF8C00] text-white">
-                <FaCamera className="h-3 w-3" />
-              </span>
-              <span className="sr-only">Change profile picture</span>
-              {photoInput((photo) => save({ ...user, photo }))}
-            </label>
-            <div className="flex min-w-0 flex-col">
-              <p className="truncate text-[14px] text-white">{greeting},</p>
-              <h6 className="truncate text-[16px] font-semibold text-white">
-                {user.fullName || "there"}
-              </h6>
-              <p className="truncate text-[16px] font-semibold text-[#FF8C00]">
-                {user.phone || "Add your phone number"}
-              </p>
+    <div className="min-h-dvh w-full overflow-x-hidden pb-28">
+      {/* Keeps the page a readable width on tablets and desktops */}
+      <div className="mx-auto w-full max-w-160 md:px-4">
+        <div className="mt-10 min-h-26.25 w-full rounded-t-[20px] bg-[#1A2B4C] p-4 md:rounded-[20px]">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3 min-[360px]:gap-4">
+              {/* Tap the picture to change it */}
+              <label className="relative shrink-0 cursor-pointer">
+                <img
+                  src={user.photo || pic}
+                  alt="Profile"
+                  className="h-16 w-16 rounded-full object-cover"
+                />
+                <span className="absolute right-0 bottom-0 flex h-6 w-6 items-center justify-center rounded-full bg-[#FF8C00] text-white">
+                  <FaCamera className="h-3 w-3" />
+                </span>
+                <span className="sr-only">Change profile picture</span>
+                {photoInput((photo) => save({ ...user, photo }))}
+              </label>
+              <div className="flex min-w-0 flex-col">
+                <p className="truncate text-[14px] text-white">{greeting},</p>
+                <h2 className="truncate text-[16px] font-semibold text-white">
+                  {user.fullName || "there"}
+                </h2>
+                <p className="truncate text-[14px] font-semibold text-[#FF8C00] min-[360px]:text-[16px]">
+                  {user.phone || "Add your phone number"}
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => open("profile")}
+              className="shrink-0 cursor-pointer p-1 text-[14px] font-semibold text-white"
+            >
+              Edit
+            </button>
           </div>
+        </div>
+
+        {loadError && (
+          <p
+            role="alert"
+            className="mt-2 px-4 text-center text-[12px] text-[#E74C3C]"
+          >
+            {loadError}
+          </p>
+        )}
+        {error && !panel && (
+          <p
+            role="alert"
+            className="mt-2 px-4 text-center text-[12px] text-[#E74C3C]"
+          >
+            {error}
+          </p>
+        )}
+
+        <div className="mt-3 flex flex-col gap-2 p-4 md:px-0">
+          {menu.map(({ panel: key, label, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => open(key)}
+              className={rowClass}
+            >
+              <span className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-[#2C3E50] min-[360px]:text-[16px]">
+                <Icon className="shrink-0" /> {label}
+              </span>
+              <IoIosArrowForward className="shrink-0" />
+            </button>
+          ))}
           <button
             type="button"
-            onClick={() => open("profile")}
-            className="cursor-pointer text-[14px] font-semibold text-white"
+            onClick={() => open("logout")}
+            className={`${rowClass} mt-8`}
           >
-            Edit
+            <span className="flex items-center gap-2 text-[16px] font-semibold text-[#E74C3C]">
+              <FaSignOutAlt className="shrink-0" /> Log out
+            </span>
+            <IoIosArrowForward className="shrink-0 text-[#E74C3C]" />
           </button>
         </div>
       </div>
 
-      {loadError && (
-        <p role="alert" className="mt-2 text-center text-[12px] text-[#E74C3C]">
-          {loadError}
-        </p>
-      )}
-      {error && !panel && (
-        <p role="alert" className="mt-2 text-center text-[12px] text-[#E74C3C]">
-          {error}
-        </p>
-      )}
-
-      <div className="mt-3 flex flex-col gap-2 p-4 pb-24">
-        {menu.map(({ panel: key, label, Icon }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => open(key)}
-            className={rowClass}
-          >
-            <span className="flex items-center gap-2 text-[16px] font-semibold text-[#2C3E50]">
-              <Icon /> {label}
-            </span>
-            <IoIosArrowForward />
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => open("logout")}
-          className={`${rowClass} mt-8`}
-        >
-          <span className="flex items-center gap-2 text-[16px] font-semibold text-[#E74C3C]">
-            <FaSignOutAlt /> Log out
-          </span>
-          <IoIosArrowForward className="text-[#E74C3C]" />
-        </button>
-      </div>
-
-      {/* Bottom sheet used by every row */}
+      {/* Bottom sheet on phones, centred box on tablets and desktops */}
       {panel && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center md:p-4"
           onClick={() => setPanel(null)}
         >
           <form
@@ -420,17 +430,17 @@ const Account = () => {
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-label={titles[panel]}
-            className="flex max-h-[85dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-t-[20px] bg-white p-6"
+            className="flex max-h-[85dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-t-[20px] bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:rounded-[20px]"
           >
-            <div className="flex items-center justify-between">
-              <h5 className="text-[20px] font-semibold text-[#1A2B4C]">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[20px] font-semibold text-[#1A2B4C]">
                 {titles[panel]}
-              </h5>
+              </h2>
               <button
                 type="button"
                 onClick={() => setPanel(null)}
                 aria-label="Close"
-                className="cursor-pointer text-[#1D1B20]"
+                className="shrink-0 cursor-pointer text-[#1D1B20]"
               >
                 <IoMdClose className="h-6 w-6" />
               </button>
@@ -447,7 +457,7 @@ const Account = () => {
           </form>
         </div>
       )}
-    </>
+    </div>
   );
 };
 

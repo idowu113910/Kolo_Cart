@@ -80,28 +80,20 @@ interface StoreProduct {
   image: string;
 }
 
-const storeProducts: StoreProduct[] = [
-  {
-    id: 1,
-    name: "Hollandia Yogurt (500cl)",
-    price: "N1,450.07",
-    uploaded: "55m ago",
-    image: juice,
-  },
-  {
-    id: 2,
-    name: "Hollandia Yogurt (500cl)",
-    price: "N1,450.07",
-    uploaded: "55m ago",
-    image: juice,
-  },
-  {
-    id: 3,
-    name: "Hollandia Yogurt (500cl)",
-    price: "N1,450.07",
-    uploaded: "55m ago",
-    image: juice,
-  },
+const storeProducts: StoreProduct[] = [1, 2, 3].map((id) => ({
+  id,
+  name: "Hollandia Yogurt (500cl)",
+  price: "N1,450.07",
+  uploaded: "55m ago",
+  image: juice,
+}));
+
+const productTabs = [
+  "Recent",
+  "Grains & Pasta",
+  "Fruits",
+  "Vegetable",
+  "Beverages",
 ];
 
 interface HomeCategory {
@@ -123,6 +115,9 @@ const homeCategories: HomeCategory[] = [
   },
   { id: 4, label: "Drinks", image: beverages },
 ];
+
+// One width for every screen: phone, tablet, desktop
+const CONTAINER = "mx-auto w-full max-w-md md:max-w-3xl lg:max-w-5xl";
 
 //==================================================================
 // After a refresh, history.state still holds the store that was open
@@ -170,6 +165,7 @@ const Home = () => {
       window.location.href,
     );
     setSelectedStore(index);
+    window.scrollTo(0, 0); // the store screen should open at the top
   };
 
   const closeStore = () => {
@@ -192,296 +188,286 @@ const Home = () => {
 
   /* ------------------------------ Store screen ----------------------------- */
   if (store) {
+    const statusColumns = [
+      [
+        { icon: green, text: "Open by 7am" },
+        { icon: red, text: "Closes 9 pm" },
+      ],
+      [
+        { icon: cnc, text: "🚚 Delivery Available" },
+        { icon: check, text: "📦 Click & Collect" },
+      ],
+    ];
+
     return (
-      <>
-        <div className="min-h-dvh w-full overflow-x-hidden bg-[#F9F9F9] pb-24">
-          <div className="flex items-center">
-            <button
-              type="button"
-              onClick={closeStore}
-              aria-label="Go back"
-              className="flex shrink-0 items-center p-4"
-            >
-              <IoArrowBackOutline className="h-6 w-6 text-[#121212]" />
-            </button>
-          </div>
+      <div className="min-h-dvh w-full overflow-x-hidden bg-[#F9F9F9] pb-24">
+        <div className={CONTAINER}>
+          <button
+            type="button"
+            onClick={closeStore}
+            aria-label="Go back"
+            className="flex cursor-pointer items-center p-4"
+          >
+            <IoArrowBackOutline className="h-6 w-6 text-[#121212]" />
+          </button>
 
-          {/* Navy block: grows with its content instead of a fixed height */}
-          <div className="mt-1.5 min-h-70.5 w-full rounded-tl-[30px] rounded-tr-[30px] bg-[#1A2B4C] p-5">
-            <div className="flex gap-2">
-              <img src={ice} alt="" className="shrink-0" />
-
-              <div className="flex min-w-0 flex-col text-white">
-                <h5 className="wrap-break-word">ICECOLD BIRD Supermarket</h5>
+          {/* Navy block: rounded on all corners once there is space around it */}
+          <div className="mt-1.5 w-full rounded-t-[30px] bg-[#1A2B4C] p-5 text-white md:rounded-[30px] md:p-8">
+            <div className="flex gap-3">
+              <img src={ice} alt="" className="shrink-0 self-start" />
+              <div className="min-w-0">
+                <h1 className="wrap-break-word text-[16px] font-semibold md:text-[22px]">
+                  ICECOLD BIRD Supermarket
+                </h1>
                 <p className="wrap-break-word text-[13px] min-[380px]:text-[14px]">
                   No 5 GRA opp. May estate enugu, Enugu State Nig.
                 </p>
               </div>
             </div>
 
-            {/* Two columns; they wrap under each other if the screen is too narrow */}
-            <div className="mt-4 flex flex-wrap justify-between gap-x-4 gap-y-3 text-white">
-              <div className="min-w-0">
-                <div className="flex gap-2">
-                  <img src={green} alt="" className="shrink-0" />
-                  <p className="text-[13px] font-semibold text-white min-[380px]:text-[16px]">
-                    Open by 7am
-                  </p>
+            {/* Status and totals: stacked on small screens, side by side on large */}
+            <div className="mt-4 grid gap-4 lg:grid-cols-2 lg:items-end lg:gap-8">
+              <div>
+                <div className="flex flex-wrap justify-between gap-x-4 gap-y-3 lg:justify-start lg:gap-x-10">
+                  {statusColumns.map((column, i) => (
+                    <div key={i} className="min-w-0">
+                      {column.map((item) => (
+                        <div key={item.text} className="flex gap-2">
+                          <img src={item.icon} alt="" className="shrink-0" />
+                          <p className="text-[13px] font-semibold min-[380px]:text-[16px]">
+                            {item.text}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
                 </div>
-                <div className="flex gap-2">
-                  <img src={red} alt="" className="shrink-0" />
-                  <p className="text-[13px] font-semibold text-white min-[380px]:text-[16px]">
-                    Closes 9 pm
-                  </p>
-                </div>
+                <p className="mt-4 text-[13px] font-semibold min-[380px]:text-[16px]">
+                  ⏱ Prices Updated 30 mins ago
+                </p>
               </div>
 
-              <div className="min-w-0">
-                <div className="flex gap-2">
-                  <img src={cnc} alt="" className="shrink-0" />
-                  <p className="text-[13px] font-semibold text-white min-[380px]:text-[16px]">
-                    🚚 Delivery Available
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <img src={check} alt="" className="shrink-0" />
-                  <p className="text-[13px] font-semibold text-white min-[380px]:text-[16px]">
-                    📦 Click & Collect
-                  </p>
-                </div>
+              <div className="flex items-stretch gap-2 min-[360px]:gap-2.75">
+                {storeStats.map((stat) => (
+                  <div
+                    key={stat.id}
+                    className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center rounded-lg border border-[#FF8C00] bg-white p-1 text-center"
+                  >
+                    <p className="text-[11px] font-medium text-[#2C3E50] min-[380px]:text-[12px]">
+                      {stat.label}
+                    </p>
+                    <p className="text-[10px] font-medium text-[#7F8C8D] md:text-[12px]">
+                      {stat.value}
+                    </p>
+                  </div>
+                ))}
               </div>
-            </div>
-
-            <p className="mt-5 text-[13px] font-semibold text-white min-[380px]:text-[16px]">
-              ⏱ Prices Updated 30 mins ago
-            </p>
-
-            {/* Three boxes share the row evenly on any width */}
-            <div className="mt-4 flex items-stretch gap-2 min-[360px]:gap-2.75">
-              {storeStats.map((stat) => (
-                <div
-                  key={stat.id}
-                  className="flex min-h-10 min-w-0 flex-1 flex-col items-center justify-center rounded-lg border border-[#FF8C00] bg-white px-1 py-1 text-center"
-                >
-                  <p className="text-[11px] font-medium text-[#2C3E50] min-[380px]:text-[12px]">
-                    {stat.label}
-                  </p>
-                  <p className="text-[10px] font-medium text-[#7F8C8D]">
-                    {stat.value}
-                  </p>
-                </div>
-              ))}
             </div>
           </div>
 
-          <p className="px-4.5 pt-4 pb-2 text-[14px] font-normal text-[#1A2B4C]">
+          <p className="px-4 pt-4 pb-2 text-[14px] text-[#1A2B4C]">
             Our Products
           </p>
 
           {/* Tabs scroll sideways instead of overflowing the screen */}
-          <div className="flex gap-3 overflow-x-auto whitespace-nowrap px-4.5 pb-1 text-[14px] font-normal text-[#1A2B4C] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <p className="shrink-0 underline">Recent</p>
-            <p className="shrink-0">Grains & Pasta</p>
-            <p className="shrink-0">Fruits</p>
-            <p className="shrink-0">Vegetable</p>
-            <p className="shrink-0">Beverages</p>
+          <div className="flex gap-3 overflow-x-auto px-4 pb-1 text-[14px] whitespace-nowrap text-[#1A2B4C] [scrollbar-width:none] md:gap-6 [&::-webkit-scrollbar]:hidden">
+            {productTabs.map((tab, i) => (
+              <p key={tab} className={`shrink-0 ${i === 0 ? "underline" : ""}`}>
+                {tab}
+              </p>
+            ))}
           </div>
 
-          <div className="mt-5 flex flex-col gap-4">
+          {/* Products: 1 column, then 2 on tablets, 3 on desktops */}
+          <div className="mt-4 grid grid-cols-1 gap-3 px-3 md:grid-cols-2 lg:grid-cols-3">
             {storeProducts.map((product) => (
               <div
                 key={product.id}
-                className="min-h-20 w-full rounded-[5px] border border-white"
+                className="flex min-w-0 items-center gap-3 rounded-lg border border-[#D9D9D9] bg-white p-3"
               >
-                <div className="flex items-center gap-3 px-4 py-2 min-[380px]:gap-4">
-                  <img
-                    src={product.image}
-                    alt=""
-                    className="h-20 w-20 shrink-0 object-contain min-[380px]:h-24 min-[380px]:w-23"
-                  />
+                <img
+                  src={product.image}
+                  alt=""
+                  className="h-20 w-16 shrink-0 object-contain min-[380px]:h-24 min-[380px]:w-20"
+                />
 
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.75">
-                    <h5 className="wrap-break-word text-[14px] font-semibold text-[#2C3E50] min-[380px]:text-[16px]">
-                      {product.name}
-                    </h5>
-                    <p className="text-[14px] font-normal text-[#1A2B4C]">
-                      {product.price}
-                    </p>
-                    <p className="text-[12px] font-medium text-[#7F8C8D]">
-                      Uploaded {product.uploaded}
-                    </p>
-                  </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.75">
+                  <h2 className="wrap-break-word text-[14px] font-semibold text-[#2C3E50]">
+                    {product.name}
+                  </h2>
+                  <p className="text-[14px] text-[#1A2B4C]">{product.price}</p>
+                  <p className="text-[12px] font-medium text-[#7F8C8D]">
+                    Uploaded {product.uploaded}
+                  </p>
+                </div>
 
-                  <div className="flex shrink-0 flex-col items-center gap-1">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E8DEF8] min-[380px]:h-14 min-[380px]:w-14">
-                      <button
-                        type="button"
-                        aria-label={`Add ${product.name}`}
-                        className="text-[#4A4459]"
-                      >
-                        <FaPlus />
-                      </button>
-                    </div>
-                    <p className="whitespace-nowrap text-center text-[11px] font-medium text-[#2C3E50] min-[380px]:text-[12px]">
-                      View Details
-                    </p>
-                  </div>
+                <div className="flex shrink-0 flex-col items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label={`Add ${product.name}`}
+                    className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-2xl bg-[#E8DEF8] text-[#4A4459]"
+                  >
+                    <FaPlus />
+                  </button>
+                  <p className="text-[11px] font-medium whitespace-nowrap text-[#2C3E50]">
+                    View Details
+                  </p>
                 </div>
               </div>
             ))}
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
   /* -------------------------------- Home page ------------------------------ */
   return (
     <>
-      <div className="min-h-dvh w-full overflow-x-hidden bg-[#F9F9F9] p-5 pb-24">
-        {fullName && (
-          <p className="mb-3 wrap-break-word font-jakarta text-[18px] font-semibold text-[#1A2B4C]">
-            Hello, {fullName}
-          </p>
-        )}
+      <div className="min-h-dvh w-full overflow-x-hidden bg-[#F9F9F9] p-4 pb-24 min-[360px]:p-5 min-[360px]:pb-24 md:p-8 md:pb-28">
+        <div className={CONTAINER}>
+          {fullName && (
+            <p className="mb-3 wrap-break-word font-jakarta text-[18px] font-semibold text-[#1A2B4C] md:text-[24px]">
+              Hello, {fullName}
+            </p>
+          )}
 
-        {/* Tap to get the location again */}
-        <button
-          type="button"
-          onClick={() => navigate("/location")}
-          className="flex w-full cursor-pointer items-center gap-3 text-left"
-        >
-          <img src={loc} alt="Location Icon" className="shrink-0" />
+          {/* Location and search share a row on tablets and up */}
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <button
+              type="button"
+              onClick={() => navigate("/location")}
+              className="flex min-w-0 cursor-pointer items-center gap-3 text-left"
+            >
+              <img src={loc} alt="" className="shrink-0" />
+              <span className="min-w-0 wrap-break-word font-jakarta text-[16px] leading-tight font-semibold text-[#7F8C8D]">
+                Available in <br />
+                <span className="text-[#1A2B4C]">{locationName}</span>
+              </span>
+            </button>
 
-          <span className="min-w-0 wrap-break-word font-jakarta text-[16px] font-semibold leading-tight text-[#7F8C8D]">
-            Available in <br />
-            <span className="text-[16px] text-[#1A2B4C]">{locationName}</span>
-          </span>
-        </button>
+            <label
+              htmlFor="searchBox"
+              className="flex w-full items-center rounded-full bg-[#F3EDF7] px-4 md:max-w-md"
+            >
+              <img src={search} alt="" className="shrink-0" />
+              {/* text-[16px] stops iOS Safari from zooming in when the input is focused */}
+              <input
+                type="search"
+                name="searchBox"
+                id="searchBox"
+                aria-label="Search supermarkets and products"
+                placeholder="Search supermarkets, produ......"
+                className="h-11 w-full min-w-0 bg-transparent font-jakarta text-[16px] text-slate-800 outline-none"
+              />
+            </label>
+          </div>
 
-        <div className="searchContainer mt-4 w-full">
-          <label
-            htmlFor="searchBox"
-            className="flex w-full items-center rounded-full border border-transparent bg-[#F3EDF7] px-4"
-          >
-            <img src={search} alt="" className="shrink-0" />
-            {/* text-[16px] stops iOS Safari from zooming in when the input is focused */}
-            <input
-              type="search"
-              name="searchBox"
-              id="searchBox"
-              aria-label="Search supermarkets and products"
-              placeholder="Search supermarkets, produ......"
-              className="w-full min-w-0 bg-transparent font-jakarta text-[16px] text-slate-800 outline-none"
+          <div className="mt-5 flex w-full items-center justify-between gap-3 rounded-3xl bg-[#1A2B4C] p-5 text-white md:p-8">
+            <div className="min-w-0">
+              <p className="font-jakarta text-[16px] leading-6 font-semibold md:text-[22px]">
+                Kolo Saving(Coming soon)
+              </p>
+              <p className="text-[13px] text-[#F9F9F9] min-[380px]:text-[16px]">
+                Plan your monthly grocery and save more
+              </p>
+              <p className="mt-2 w-fit rounded-full bg-white px-4 py-1 text-center text-[#2ECC71]">
+                Join Waitlist
+              </p>
+            </div>
+
+            <img
+              src={koloSaving}
+              alt=""
+              className="h-auto w-1/4 max-w-32 shrink-0 object-contain"
             />
-          </label>
-        </div>
-
-        <div className="mt-5 flex min-h-31 w-full max-w-xl items-center justify-center gap-3 rounded-3xl bg-[#1A2B4C] p-5 text-white min-[360px]:gap-5">
-          <div className="min-w-0 flex-1">
-            <p className="font-jakarta text-[16px] font-semibold leading-6">
-              Kolo Saving(Coming soon)
-            </p>
-            <p className="text-[13px] text-[#F9F9F9] min-[380px]:text-[16px]">
-              Plan your monthly grocery and save more
-            </p>
-            <p className="w-fit rounded-full bg-white px-4 text-center text-[#2ECC71]">
-              Join Waitlist
-            </p>
           </div>
 
-          <img
-            src={koloSaving}
-            alt="Save Tomorrow"
-            className="h-[72px] w-auto max-w-[40%] shrink-0 object-contain min-[380px]:h-[87px]"
-          />
-        </div>
+          <section className="mt-8">
+            <div className="flex justify-between gap-2">
+              <h2 className="text-[12px] font-bold text-[#1A2B4C] md:text-[16px]">
+                Popular Supermarkets
+              </h2>
+              <p className="shrink-0 text-[12px] font-medium text-[#2C3E50] md:text-[14px]">
+                View all
+              </p>
+            </div>
 
-        <section className="mt-8">
-          <div className="flex justify-between gap-2">
-            <p className="text-[12px] font-bold text-[#1A2B4C]">
-              Popular Supermarkets
-            </p>
-            <p className="shrink-0 text-[12px] font-medium text-[#2C3E50]">
-              View all
-            </p>
-          </div>
-
-          <div className="mt-2 grid grid-cols-2 gap-3">
-            {crunchies.map((crunch, index) => {
-              return (
+            {/* Cards are stacked inside on phones, image beside text on wider screens */}
+            <div className="mt-2 grid grid-cols-2 gap-3 md:gap-4">
+              {crunchies.map((crunch, index) => (
                 <button
                   type="button"
                   key={index}
                   onClick={() => openStore(index)}
-                  className="min-w-0 wrap-break-word rounded-3xl border border-[#D9D9D9] bg-white p-3 text-left min-[400px]:p-5"
+                  className="flex min-w-0 cursor-pointer flex-col justify-start rounded-3xl border border-[#D9D9D9] bg-white p-3 text-left wrap-break-word min-[400px]:p-4 md:flex-row md:items-center md:gap-4"
                 >
-                  <img src={crunch.img} alt="" className="h-auto w-full" />
-                  <h2 className="mt-1 text-[16px] font-normal text-[#1A2B4C]">
-                    {crunch.name}
-                  </h2>
-                  <p className="text-[12px] font-medium text-[#2C3E50]">
-                    ⭐ {crunch.rating}
-                  </p>
-                  <p className="text-[12px] font-medium text-[#7F8C8D]">
-                    📍 {crunch.location}
-                  </p>
-                  <p className="text-[12px] font-medium text-[#2C3E50]">
-                    ⌚ Open . {crunch.opens}
-                  </p>
-                  <p className="text-[12px] font-medium text-[#2C3E50]">
-                    🛒 {crunch.store}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="mt-5">
-          <h2 className="mt-4 text-[12px] font-bold text-[#1A2B4C]">
-            Categories
-          </h2>
-          <div className="mt-2 grid grid-cols-4 gap-2 px-0.75 min-[360px]:gap-2.75">
-            {homeCategories.map((cat) => {
-              const content = (
-                <>
                   <img
-                    src={cat.image}
+                    src={crunch.img}
                     alt=""
-                    className="mx-auto mt-1 w-auto max-w-full"
+                    className="h-auto w-full md:w-2/5"
                   />
-                  <span className="block px-0.5 text-center text-[10px] font-medium leading-tight text-[#2C3E50] min-[380px]:text-[12px]">
-                    {cat.label}
+                  <span className="mt-1 block min-w-0 text-[12px] font-medium text-[#2C3E50] md:text-[13px]">
+                    <span className="block text-[16px] font-normal text-[#1A2B4C]">
+                      {crunch.name}
+                    </span>
+                    <span className="block">⭐ {crunch.rating}</span>
+                    <span className="block text-[#7F8C8D]">
+                      📍 {crunch.location}
+                    </span>
+                    <span className="block">⌚ Open . {crunch.opens}</span>
+                    <span className="block">🛒 {crunch.store}</span>
                   </span>
-                </>
-              );
-
-              const cardClass =
-                "mx-auto min-h-15 w-full min-w-0 rounded-lg border border-[#D9D9D9] bg-white pb-1";
-
-              return cat.categoryId ? (
-                <button
-                  type="button"
-                  key={cat.id}
-                  onClick={() =>
-                    navigate("/category", {
-                      state: { category: cat.categoryId },
-                    })
-                  }
-                  aria-label={`Open ${cat.label}`}
-                  className={cardClass}
-                >
-                  {content}
                 </button>
-              ) : (
-                <div key={cat.id} className={cardClass}>
-                  {content}
-                </div>
-              );
-            })}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+
+          <section className="mt-8">
+            <h2 className="text-[12px] font-bold text-[#1A2B4C] md:text-[16px]">
+              Categories
+            </h2>
+            <div className="mt-2 grid grid-cols-4 gap-2 md:gap-4">
+              {homeCategories.map((cat) => {
+                const content = (
+                  <>
+                    <img
+                      src={cat.image}
+                      alt=""
+                      className="mx-auto h-12 w-full object-contain md:h-20"
+                    />
+                    <span className="block px-0.5 text-center text-[10px] leading-tight font-medium text-[#2C3E50] min-[380px]:text-[12px] md:text-[14px]">
+                      {cat.label}
+                    </span>
+                  </>
+                );
+
+                const cardClass =
+                  "w-full min-w-0 rounded-lg border border-[#D9D9D9] bg-white py-1 md:py-3";
+
+                return cat.categoryId ? (
+                  <button
+                    type="button"
+                    key={cat.id}
+                    onClick={() =>
+                      navigate("/category", {
+                        state: { category: cat.categoryId },
+                      })
+                    }
+                    aria-label={`Open ${cat.label}`}
+                    className={`cursor-pointer ${cardClass}`}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <div key={cat.id} className={cardClass}>
+                    {content}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
       </div>
       <Footer />
     </>

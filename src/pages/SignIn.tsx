@@ -51,6 +51,30 @@ const fields = [
 
 type FieldName = (typeof fields)[number]["name"];
 
+// A complete address: name@domain.ending
+const EMAIL_PATTERN =
+  /^[A-Za-z0-9_%+'-]+(\.[A-Za-z0-9_%+'-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+
+// Drops anything that can't be part of an email, whether typed or pasted
+const cleanEmail = (raw: string) => {
+  const [local, ...rest] = raw
+    .replace(/[^A-Za-z0-9._%+'@-]/g, "")
+    .replace(/\.{2,}/g, ".")
+    .split("@");
+  const name = local.replace(/^\./, "");
+  if (rest.length === 0) return name;
+
+  // Only one "@", and fewer characters are allowed after it
+  const domain = rest
+    .join("")
+    .replace(/[^A-Za-z0-9.-]/g, "")
+    .replace(/\.{2,}/g, ".")
+    .replace(/^[.-]+/, "");
+
+  // "@" can't be the first thing typed
+  return name || domain ? `${name}@${domain}` : "";
+};
+
 // Matches the API docs. The email is lowercased exactly as sign up does it.
 const buildPayload = (v: Record<FieldName, string>) => ({
   email: v.email.toLowerCase(),
@@ -105,6 +129,10 @@ const saveToken = (token: string, remember: boolean) => {
   }
 };
 
+// Both social buttons share one style
+const SOCIAL_BUTTON =
+  "flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#1A2B4C] bg-white px-3 py-2 text-[16px] font-semibold text-[#1A2B4C]";
+
 const SignIn = () => {
   const navigate = useNavigate();
   const [values, setValues] = useState<Record<FieldName, string>>({
@@ -115,24 +143,24 @@ const SignIn = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [emailTouched, setEmailTouched] = useState(false);
 
   const handleChange = (name: FieldName, value: string) => {
-    // No spaces, the same rule as sign up
-    setValues((prev) => ({ ...prev, [name]: value.replace(/\s/g, "") }));
+    // Email keeps only email characters. Passwords can't contain spaces.
+    const cleaned =
+      name === "email" ? cleanEmail(value) : value.replace(/\s/g, "");
+    setValues((prev) => ({ ...prev, [name]: cleaned }));
     setErrorMsg("");
   };
 
-  const isFilled = values.email !== "" && values.password !== "";
-  const canSubmit = isFilled && !isSubmitting;
+  const emailIsValid = EMAIL_PATTERN.test(values.email);
+  // Only complain after the user leaves the field, not while they are typing
+  const showEmailError = emailTouched && values.email !== "" && !emailIsValid;
+  const canSubmit = emailIsValid && values.password !== "" && !isSubmitting;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(values.email)) {
-      setErrorMsg("Enter a valid email address.");
-      return;
-    }
 
     setIsSubmitting(true);
     setErrorMsg("");
@@ -184,19 +212,24 @@ const SignIn = () => {
   };
 
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-[#FAFAFA] px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-[360px]:px-6 min-[360px]:pt-6">
-      <div className="mx-auto w-full max-w-87.5">
+    <div className="flex min-h-dvh w-full flex-col overflow-x-hidden bg-[#FAFAFA] px-3 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-[360px]:px-6 min-[360px]:pt-6 md:py-10">
+      {/* m-auto centres the page when there is room, and scrolls when there isn't */}
+      <div className="m-auto w-full max-w-md lg:max-w-3xl">
         {/* Header */}
-        <IoArrowBackSharp
+        <button
+          type="button"
           onClick={() => navigate(-1)}
-          className="h-6 w-6 cursor-pointer text-[#1D1B20]"
-        />
+          aria-label="Go back"
+          className="-ml-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-[#1D1B20] focus-visible:outline-2 focus-visible:outline-[#1A2B4C]"
+        >
+          <IoArrowBackSharp className="h-6 w-6" />
+        </button>
 
-        <div className="mt-6 flex flex-col gap-1.25">
-          <h5 className="text-[20px] font-semibold text-[#1A2B4C]">
+        <div className="mt-2 flex flex-col gap-1.25">
+          <h1 className="text-[20px] font-semibold text-[#1A2B4C] md:text-[26px]">
             Welcome Back
-          </h5>
-          <p className="text-[14px] font-normal text-[#2C3E50]">
+          </h1>
+          <p className="text-[14px] font-normal text-[#2C3E50] md:text-[16px]">
             Sign in to continue to KoloCart
           </p>
         </div>
@@ -205,13 +238,13 @@ const SignIn = () => {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="mt-4 flex min-h-151.25 w-full flex-col border border-[#D9D9D9] bg-white px-4 pt-8 pb-10 min-[360px]:px-6"
+          className="mt-4 flex w-full flex-col rounded-lg border border-[#D9D9D9] bg-white px-4 py-6 min-[360px]:px-6 sm:p-8 lg:p-10"
         >
-          {/* Fields mapped from the declarator */}
-          <div className="flex flex-col gap-4">
+          {/* Fields: one column on phones and tablets, two on large screens */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-x-6">
             {fields.map((field) => (
-              <div key={field.name}>
-                <div className="mb-2 flex items-end justify-between">
+              <div key={field.name} className="min-w-0">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
                   <label
                     htmlFor={`signin-${field.name}`}
                     className="text-[14px] font-medium text-[#1E1E1E]"
@@ -219,29 +252,42 @@ const SignIn = () => {
                     {field.label}
                   </label>
                   {field.name === "password" && (
-                    <span className="cursor-pointer text-[11px] font-medium text-[#1E1E1E]">
+                    <button
+                      type="button"
+                      className="cursor-pointer text-[12px] font-medium text-[#1E1E1E]"
+                    >
                       Forgot password?
-                    </span>
+                    </button>
                   )}
                 </div>
                 <div className="relative">
                   <input
                     id={`signin-${field.name}`}
                     name={field.name}
+                    // "text" lets every keystroke be filtered reliably
                     type={
-                      field.name === "password" && showPassword
-                        ? "text"
-                        : field.type
+                      field.name === "password" && !showPassword
+                        ? "password"
+                        : "text"
                     }
+                    inputMode={field.name === "email" ? "email" : undefined}
                     autoComplete={field.autoComplete}
                     autoCapitalize="none"
                     spellCheck={false}
                     placeholder={field.placeholder}
                     value={values[field.name]}
                     onChange={(e) => handleChange(field.name, e.target.value)}
-                    className={`h-[40px] w-full min-w-0 rounded-md border border-[#D9D9D9] px-4 py-3 text-[16px] font-normal text-[#1A2B4C] placeholder:text-[#B3B3B3] focus:border-[#1A2B4C] focus:outline-none ${
-                      field.name === "password" ? "pr-11" : ""
-                    }`}
+                    onBlur={
+                      field.name === "email"
+                        ? () => setEmailTouched(true)
+                        : undefined
+                    }
+                    aria-invalid={field.name === "email" && showEmailError}
+                    className={`h-11 w-full min-w-0 rounded-md border px-4 text-[16px] font-normal text-[#1A2B4C] placeholder:text-[#B3B3B3] focus:outline-none ${
+                      field.name === "email" && showEmailError
+                        ? "border-[#E74C3C]"
+                        : "border-[#D9D9D9] focus:border-[#1A2B4C]"
+                    } ${field.name === "password" ? "pr-11" : ""}`}
                   />
                   {field.name === "password" && (
                     <button
@@ -250,7 +296,7 @@ const SignIn = () => {
                       aria-label={
                         showPassword ? "Hide password" : "Show password"
                       }
-                      className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#7F8C8D]"
+                      className="absolute top-0 right-0 flex h-11 w-11 cursor-pointer items-center justify-center text-[#7F8C8D]"
                     >
                       {showPassword ? (
                         <BsEyeFill className="h-5 w-5" />
@@ -260,76 +306,84 @@ const SignIn = () => {
                     </button>
                   )}
                 </div>
+                {field.name === "email" && showEmailError && (
+                  <p className="mt-2 text-[12px] font-normal text-[#E74C3C]">
+                    Enter a valid email address, like you@example.com
+                  </p>
+                )}
               </div>
             ))}
           </div>
 
-          {/* Remember me */}
-          <label className="mt-3 flex cursor-pointer items-center gap-2 text-[13px] text-[#1A2B4C]">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[#1A2B4C]"
-            />
-            Remember me
-          </label>
+          {/* Actions stay a comfortable width on wide screens */}
+          <div className="mx-auto w-full max-w-sm">
+            {/* Remember me */}
+            <label className="mt-5 flex cursor-pointer items-center gap-2 text-[14px] font-normal text-[#1E1E1E]">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+                className="h-4 w-4 shrink-0 accent-[#1A2B4C]"
+              />
+              Remember me
+            </label>
 
-          {/* Sign In button */}
-          <button
-            type="submit"
-            disabled={!canSubmit}
-            aria-busy={isSubmitting}
-            className={`mt-6 h-11 w-full rounded-md text-[14px] font-medium text-white ${
-              canSubmit
-                ? "cursor-pointer bg-[#1A2B4C]"
-                : "cursor-not-allowed bg-[#1A2B4C]/60"
-            }`}
-          >
-            {isSubmitting ? "Signing in..." : "Sign In"}
-          </button>
-
-          {/* Server error (wrong details, no connection...) */}
-          {errorMsg && (
-            <p
-              role="alert"
-              className="mt-3 text-center text-[12px] font-normal text-[#E74C3C]"
+            {/* Sign In button */}
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              aria-busy={isSubmitting}
+              className={`mt-8 min-h-12 w-full rounded-lg p-3 text-[16px] font-semibold text-white ${
+                canSubmit
+                  ? "cursor-pointer bg-[#1A2B4C]"
+                  : "cursor-not-allowed bg-[#1A2B4C]/60"
+              }`}
             >
-              {errorMsg}
+              {isSubmitting ? "Signing in..." : "Sign In"}
+            </button>
+
+            {/* Server error (wrong details, no connection...) */}
+            {errorMsg && (
+              <p
+                role="alert"
+                className="mt-3 text-center text-[12px] font-normal break-words text-[#E74C3C]"
+              >
+                {errorMsg}
+              </p>
+            )}
+
+            <p className="mt-4 text-center text-[16px] font-semibold text-[#2C3E50]">
+              OR
             </p>
-          )}
 
-          <p className="mt-5 text-center text-[16px] font-semibold text-[#2C3E50]">
-            OR
-          </p>
+            {/* Social buttons */}
+            <div className="mt-4 mb-4 flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={continueWithGoogle}
+                className={SOCIAL_BUTTON}
+              >
+                <FcGoogle className="h-6 w-6 shrink-0" />
+                Continue with Google
+              </button>
+              <button type="button" className={SOCIAL_BUTTON}>
+                <FaApple className="h-6 w-6 shrink-0 text-black" />
+                Continue with Apple
+              </button>
+            </div>
 
-          {/* Social buttons */}
-          <button
-            type="button"
-            onClick={continueWithGoogle}
-            className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#1A2B4C] bg-white text-[16px] font-semibold text-[#1A2B4C]"
-          >
-            <FcGoogle className="h-6 w-6" />
-            Continue with Google
-          </button>
-          <button
-            type="button"
-            className="mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#1A2B4C] bg-white text-[16px] font-semibold text-[#1A2B4C]"
-          >
-            <FaApple className="h-6 w-6 text-black" />
-            Continue with Apple
-          </button>
-
-          {/* Bottom link, pushed to the bottom of the card */}
-          <p className="mt-auto pt-6 text-center text-[16px] font-semibold text-[#1A2B4C]">
-            Don't have an account?{" "}
-            <span
-              onClick={() => navigate("/signup")}
-              className="cursor-pointer text-[16px] font-semibold"
-            >
-              Sign up
-            </span>
-          </p>
+            {/* Bottom link */}
+            <p className="mt-2 text-center text-[16px] font-semibold text-[#1A2B4C]">
+              Don't have an account?{" "}
+              <button
+                type="button"
+                onClick={() => navigate("/signup")}
+                className="cursor-pointer font-semibold whitespace-nowrap"
+              >
+                Sign up
+              </button>
+            </p>
+          </div>
         </form>
       </div>
     </div>

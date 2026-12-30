@@ -55,62 +55,49 @@ const SplashScreen = () => {
           from { clip-path: inset(0 100% 0 0); opacity: 0.4; }
           to   { clip-path: inset(0 0 0 0);    opacity: 1; }
         }
-
         .splash-logo {
           opacity: 0;
           animation: splash-logo-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
         }
-        .splash-name {
-          opacity: 0;
-          animation: splash-fade-up 0.5s ease-out 0.55s forwards;
-        }
-        .splash-tagline {
-          opacity: 0;
-          animation: splash-fade-up 0.5s ease-out 0.75s forwards;
-        }
-        .splash-bar {
-          opacity: 0;
-          animation: splash-bar-fill 1.5s ease-in-out 0.8s forwards;
-        }
-        .splash-screen {
-          transition: opacity 0.4s ease, transform 0.4s ease;
-        }
-        .splash-screen.splash-leaving {
-          opacity: 0;
-          transform: scale(1.03);
-        }
+        .splash-name { opacity: 0; animation: splash-fade-up 0.5s ease-out 0.55s forwards; }
+        .splash-tagline { opacity: 0; animation: splash-fade-up 0.5s ease-out 0.75s forwards; }
+        .splash-bar { opacity: 0; animation: splash-bar-fill 1.5s ease-in-out 0.8s forwards; }
+        .splash-screen { transition: opacity 0.4s ease, transform 0.4s ease; }
+        .splash-screen.splash-leaving { opacity: 0; transform: scale(1.03); }
 
         @media (prefers-reduced-motion: reduce) {
-          .splash-logo,
-          .splash-name,
-          .splash-tagline,
-          .splash-bar {
+          .splash-logo, .splash-name, .splash-tagline, .splash-bar {
             animation: none;
             opacity: 1;
           }
-          .splash-screen {
-            transition: none;
-          }
+          .splash-screen { transition: none; }
         }
       `}</style>
 
+      {/* Sizes follow the screen height, so it also fits in landscape */}
       <div
-        className={`splash-screen flex flex-col min-h-screen items-center justify-center bg-white ${
+        className={`splash-screen flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden bg-white px-4 py-6 text-center ${
           leaving ? "splash-leaving" : ""
         }`}
       >
-        <img src={kolo} alt="KoloCart" className="splash-logo w-31.75 h-34.75" />
+        <img
+          src={kolo}
+          alt="KoloCart"
+          className="splash-logo h-[clamp(5rem,22dvh,11rem)] w-auto max-w-[60vw]"
+        />
 
-        <div className="flex flex-col items-center justify-center">
-          <h4 className="splash-name text-[#1A2B4C] font-bold text-[28px]">
-            KoloCart
-          </h4>
-          <p className="splash-tagline text-[16px] font-semibold text-[#2C3E50]">
-            Plan Smart. Shop Better
-          </p>
-        </div>
+        <h1 className="splash-name text-[28px] font-bold text-[#1A2B4C] md:text-[36px]">
+          KoloCart
+        </h1>
+        <p className="splash-tagline text-[16px] font-semibold text-[#2C3E50] md:text-[20px]">
+          Plan Smart. Shop Better
+        </p>
 
-        <img src={next} alt="" className="splash-bar mt-40" />
+        <img
+          src={next}
+          alt=""
+          className="splash-bar mt-[min(10rem,16dvh)] max-w-[70vw]"
+        />
       </div>
     </>
   );

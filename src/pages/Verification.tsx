@@ -205,26 +205,32 @@ const OtpVerification = () => {
     "h-11 rounded-md bg-white shadow-[0_1px_0_rgba(0,0,0,0.25)] flex flex-col items-center justify-center cursor-pointer active:bg-[#E6E6E6]";
 
   return (
-    <>
-      <div className="p-6 pb-72 min-h-screen bg-[#FAFAFA]">
-        <IoArrowBackSharp
+    // A column: the keypad sits at the bottom without ever covering the content
+    <div className="flex min-h-dvh w-full flex-col bg-[#FAFAFA]">
+      <div className="mx-auto w-full max-w-md px-4 pt-6 pb-8 min-[360px]:px-6">
+        <button
+          type="button"
           onClick={() => navigate(SIGN_UP_PATH)}
-          className="text-[#1D1B20] w-6 h-6 cursor-pointer"
-        />
-        <div className="flex flex-col mt-4 gap-1.25">
-          <h5 className="font-semibold text-[20px] text-[#1A2B4C]">
+          aria-label="Go back"
+          className="-ml-2 flex h-10 w-10 cursor-pointer items-center justify-center"
+        >
+          <IoArrowBackSharp className="h-6 w-6 text-[#1D1B20]" />
+        </button>
+
+        <div className="mt-2 flex flex-col gap-1.25">
+          <h1 className="text-[20px] font-semibold text-[#1A2B4C] md:text-[26px]">
             Verify your email
-          </h5>
-          <p className="font-normal text-[14px] text-[#2C3E50]">
+          </h1>
+          <p className="text-[14px] text-[#2C3E50] md:text-[16px]">
             Enter the 6 digit code sent to
           </p>
-          <p className="font-semibold text-[16px] text-[#1A2B4C] break-all">
+          <p className="text-[16px] font-semibold break-all text-[#1A2B4C]">
             {email}
           </p>
         </div>
 
         {/* OTP boxes */}
-        <div className="flex items-center justify-between gap-2 mt-10 max-w-87.5 mx-auto">
+        <div className="mx-auto mt-10 flex max-w-87.5 items-center justify-between gap-1.5 min-[360px]:gap-2">
           {otp.map((digit, index) => (
             <input
               key={index}
@@ -244,7 +250,7 @@ const OtpVerification = () => {
                 fillAll(e.clipboardData.getData("text"));
               }}
               aria-label={`Digit ${index + 1}`}
-              className={`flex-1 min-w-0 max-w-11 h-12 rounded-md bg-[#E6E6E6] border text-center text-[20px] font-semibold text-[#1A2B4C] focus:outline-none focus:border-[#1A2B4C] ${
+              className={`h-12 max-w-11 min-w-0 flex-1 rounded-md border bg-[#E6E6E6] text-center text-[20px] font-semibold text-[#1A2B4C] focus:border-[#1A2B4C] focus:outline-none ${
                 digit ? "border-[#1A2B4C]" : "border-transparent"
               }`}
             />
@@ -277,35 +283,36 @@ const OtpVerification = () => {
           <button
             type="button"
             onClick={() => verify(otp.join(""))}
-            className="mx-auto mt-3 block cursor-pointer font-semibold text-[16px] text-[#1A2B4C]"
+            className="mx-auto mt-3 block cursor-pointer text-[16px] font-semibold text-[#1A2B4C]"
           >
             Verify
           </button>
         )}
 
         {/* Resend code */}
-        <p className="text-center text-[14px] font-medium text-[#1E1E1E] mt-8">
+        <p className="mt-8 text-center text-[14px] font-medium text-[#1E1E1E]">
           {seconds > 0 ? (
             <>
               <span className="opacity-60">Resend Code in </span>
-              <span className="font-semibold text-[12px] text-[#1A2B4C]">
+              <span className="text-[12px] font-semibold text-[#1A2B4C]">
                 00 : {String(seconds).padStart(2, "0")}
               </span>
             </>
           ) : (
-            <span
+            <button
+              type="button"
               onClick={handleResend}
-              className="font-semibold text-[16px] text-[#1A2B4C] cursor-pointer"
+              className="cursor-pointer text-[16px] font-semibold text-[#1A2B4C]"
             >
               {isResending ? "Sending..." : "Resend Code"}
-            </span>
+            </button>
           )}
         </p>
       </div>
 
-      {/* Custom keypad, pinned to the bottom of the screen */}
-      <div className="fixed bottom-0 left-0 right-0 bg-[#D3D6DC] rounded-t-[20px] px-2 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="max-w-md mx-auto grid grid-cols-3 gap-2">
+      {/* Keypad: for touch screens. Hidden where there is a mouse and keyboard */}
+      <div className="mt-auto w-full rounded-t-[20px] bg-[#D3D6DC] px-2 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [@media(pointer:fine)]:hidden">
+        <div className="mx-auto grid max-w-md grid-cols-3 gap-2">
           {keys.map(([digit, letters]) => (
             <button
               key={digit}
@@ -318,7 +325,7 @@ const OtpVerification = () => {
                 {digit}
               </span>
               {letters && (
-                <span className="text-[10px] leading-none mt-0.5 font-medium tracking-widest text-black">
+                <span className="mt-0.5 text-[10px] leading-none font-medium tracking-widest text-black">
                   {letters}
                 </span>
               )}
@@ -338,13 +345,13 @@ const OtpVerification = () => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={handleKeypadBackspace}
             aria-label="Delete"
-            className="h-11 rounded-md flex items-center justify-center text-[#1E1E1E] cursor-pointer active:bg-[#C4C8CF]"
+            className="flex h-11 cursor-pointer items-center justify-center rounded-md text-[#1E1E1E] active:bg-[#C4C8CF]"
           >
-            <IoBackspaceOutline className="w-6 h-6" />
+            <IoBackspaceOutline className="h-6 w-6" />
           </button>
         </div>
       </div>
-    </>
+    </div>
   );
 };
 

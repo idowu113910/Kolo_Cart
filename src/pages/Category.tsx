@@ -2,10 +2,14 @@ import { useEffect, useState } from "react";
 import type { FC } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
+  IoArrowBackOutline,
   IoChevronForward,
-  IoSearchOutline,
   IoCloseCircle,
+  IoSearchOutline,
 } from "react-icons/io5";
+import { AiOutlineSearch } from "react-icons/ai";
+import { FaShoppingCart } from "react-icons/fa";
+import { FaMinus, FaPlus } from "react-icons/fa6";
 import fruits from "../assets/Search Tab 2.svg";
 import protein from "../assets/Search Tab.svg";
 import snacks from "../assets/Search Tab 3.svg";
@@ -15,8 +19,6 @@ import bakery from "../assets/Search Tab 6.svg";
 import drinks from "../assets/Search Tab 7.svg";
 import fresh from "../assets/Search Tab 8.svg";
 import click from "../assets/vegetables.svg";
-import { IoArrowBackOutline } from "react-icons/io5";
-import { AiOutlineSearch } from "react-icons/ai";
 import waffles from "../assets/waffles.svg";
 import juice from "../assets/juice.svg";
 import okro from "../assets/okro.svg";
@@ -31,14 +33,9 @@ import grainss from "../assets/grains.png";
 import fruitss from "../assets/fruits.png";
 import beveragess from "../assets/beverages.png";
 import plus from "../assets/plus.svg";
-import { FaShoppingCart } from "react-icons/fa";
-import { FaMinus } from "react-icons/fa6";
-import { FaPlus } from "react-icons/fa6";
 import { addToCart } from "./Cart";
 
-/* ========================================================================== */
-/*                                    DATA                                    */
-/* ========================================================================== */
+/* ================================== DATA ================================== */
 
 interface Category {
   id: string;
@@ -57,252 +54,68 @@ const categories: Category[] = [
   { id: "fresh-produce", name: "Fresh Produce", image: fresh },
 ];
 
-interface Product {
-  id: string;
-  name: string;
-  price: string;
-  image: string;
-  uploaded: string;
-}
+// [name, price, image, uploaded]. Swap in each product's own image here.
+type Row = [string, string, string, string?];
 
-// Every product uses `waffles` for now: swap in each product's own image
-const products: Product[] = [
-  {
-    id: "1",
-    name: "Fresh Tomatoes (1kg)",
-    price: "N1,450.07",
-    image: waffles,
-    uploaded: "55m ago",
-  },
-  {
-    id: "2",
-    name: "Fresh Okro (1kg)",
-    price: "N550.00",
-    image: juice,
-    uploaded: "51m ago",
-  },
-  {
-    id: "3",
-    name: "Dried Okro (1kg)",
-    price: "N400.02",
-    image: okro,
-    uploaded: "55m ago",
-  },
-  {
-    id: "4",
-    name: "Saint Leave (1kg)",
-    price: "N1,450.07",
-    image: saint,
-    uploaded: "55m ago",
-  },
-  {
-    id: "5",
-    name: "Cucumber (1kg)",
-    price: "N700.00",
-    image: cucumber,
-    uploaded: "55m ago",
-  },
-  {
-    id: "6",
-    name: "Curry Leave (1kg)",
-    price: "N200.00",
-    image: curry,
-    uploaded: "55m ago",
-  },
-  {
-    id: "7",
-    name: "Grapes 1pk (500g)",
-    price: "N5,998.02",
-    image: juice,
-    uploaded: "55m ago",
-  },
-  {
-    id: "8",
-    name: "Sweet Bananas (1 Bunch)",
-    price: "N1,200.00",
-    image: okro,
-    uploaded: "15m ago",
-  },
-];
+const toProducts = (rows: Row[]) =>
+  rows.map(([name, price, image, uploaded = "55m ago"], i) => ({
+    id: i + 1,
+    name,
+    price,
+    image,
+    uploaded,
+  }));
 
-interface OptionProduct {
-  id: number;
-  name: string;
-  price: string;
-  uploaded: string;
-  image: string;
-}
+const products = toProducts([
+  ["Fresh Tomatoes (1kg)", "N1,450.07", waffles],
+  ["Fresh Okro (1kg)", "N550.00", juice, "51m ago"],
+  ["Dried Okro (1kg)", "N400.02", okro],
+  ["Saint Leave (1kg)", "N1,450.07", saint],
+  ["Cucumber (1kg)", "N700.00", cucumber],
+  ["Curry Leave (1kg)", "N200.00", curry],
+  ["Grapes 1pk (500g)", "N5,998.02", juice],
+  ["Sweet Bananas (1 Bunch)", "N1,200.00", okro, "15m ago"],
+]);
 
-const optionProducts: OptionProduct[] = [
-  {
-    id: 1,
-    name: "Fresh Tomatoes (1kg)",
-    price: "N1,450.07",
-    uploaded: "55m ago",
-    image: hot,
-  },
-  {
-    id: 2,
-    name: "Dried Okro (1kg)",
-    price: "N400.02",
-    uploaded: "55m ago",
-    image: juicee,
-  },
-  {
-    id: 3,
-    name: "Cucumber  (1kg)",
-    price: "N1,450.07",
-    uploaded: "55m ago",
-    image: big,
-  },
-  {
-    id: 4,
-    name: "Dried Okro (1kg)",
-    price: "N1,450.07",
-    uploaded: "55m ago",
-    image: hot,
-  },
-  {
-    id: 5,
-    name: "Cucumber  (1kg)",
-    price: "N1,450.07",
-    uploaded: "55m ago",
-    image: juicee,
-  },
-  {
-    id: 6,
-    name: "Fresh Tomatoes (1kg)",
-    price: "N1,450.07",
-    uploaded: "55m ago",
-    image: hot,
-  },
-  {
-    id: 7,
-    name: "Dried Okro (1kg)",
-    price: "N1,450.07",
-    uploaded: "55m ago",
-    image: juicee,
-  },
-  {
-    id: 8,
-    name: "Cucumber  (1kg)",
-    price: "N1,450.07",
-    uploaded: "55m ago",
-    image: hot,
-  },
-];
+const optionProducts = toProducts([
+  ["Fresh Tomatoes (1kg)", "N1,450.07", hot],
+  ["Dried Okro (1kg)", "N400.02", juicee],
+  ["Cucumber  (1kg)", "N1,450.07", big],
+  ["Dried Okro (1kg)", "N1,450.07", hot],
+  ["Cucumber  (1kg)", "N1,450.07", juicee],
+  ["Fresh Tomatoes (1kg)", "N1,450.07", hot],
+  ["Dried Okro (1kg)", "N1,450.07", juicee],
+  ["Cucumber  (1kg)", "N1,450.07", hot],
+]);
 
-interface HomeCategory {
-  id: number;
-  label: string;
-  image: string;
-}
-
-const homeCategories: HomeCategory[] = [
+const homeCategories = [
   { id: 1, label: "Beans", image: grainss },
   { id: 2, label: "Fruits", image: fruitss },
   { id: 3, label: "Veggies", image: veggiess },
   { id: 4, label: "Drinks", image: beveragess },
 ];
 
-/* ========================================================================== */
-/*                          REFRESH PERSISTENCE HELPERS                       */
-/* ========================================================================== */
+// One width for every screen: phone, tablet, desktop
+const CONTAINER = "mx-auto w-full max-w-md md:max-w-3xl lg:max-w-5xl";
+const GRID =
+  "mt-6 grid grid-cols-2 gap-2 min-[360px]:gap-3 md:grid-cols-3 lg:grid-cols-4";
+const SEARCH_INPUT =
+  "h-11 w-full min-w-0 rounded-full bg-[#F3EDF7] pr-4 pl-11 text-[16px] font-medium text-[#1A2B4C] outline-none placeholder:text-[#9A9AA3]";
+const SEARCH_ICON =
+  "pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-[#121212]";
 
 const SELECTED_CATEGORY_KEY = "categoryPageSelectedId";
 
 // True only when the browser was actually refreshed (F5 / pull-to-refresh).
 // A normal visit (e.g. tapping "Category" in the footer) still starts on the list.
 const isPageReload = () => {
-  const navEntries = performance.getEntriesByType(
+  const entries = performance.getEntriesByType(
     "navigation",
   ) as PerformanceNavigationTiming[];
-  if (navEntries.length > 0) {
-    return navEntries[0].type === "reload";
-  }
-  return false;
+  return entries[0]?.type === "reload";
 };
 
-/* ========================================================================== */
-/*                                 COMPONENTS                                 */
-/* ========================================================================== */
-
-/* ------------------------------- SearchBar ------------------------------ */
-
-interface SearchBarProps {
-  value: string;
-  onChange: (val: string) => void;
-  placeholder?: string;
-}
-
-const SearchBar: FC<SearchBarProps> = ({
-  value,
-  onChange,
-  placeholder = "Search supermarkets, produ......",
-}) => {
-  return (
-    <label
-      htmlFor="categorySearch"
-      className="flex h-11 w-full items-center gap-3 rounded-full border border-transparent bg-[#F3EDF7] px-4"
-    >
-      <IoSearchOutline className="h-[18px] w-[18px] shrink-0 text-[#49454F]" />
-      {/* text-[16px] stops iOS Safari from zooming in when the input is focused */}
-      <input
-        id="categorySearch"
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-label="Search categories"
-        className="w-full min-w-0 bg-transparent font-jakarta text-[16px] text-[#1A2B4C] outline-none placeholder:text-[#7F8C8D]"
-      />
-      {value.length > 0 && (
-        <button
-          type="button"
-          onClick={() => onChange("")}
-          aria-label="Clear search"
-          className="flex shrink-0 items-center text-[#7F8C8D]"
-        >
-          <IoCloseCircle className="h-[18px] w-[18px]" />
-        </button>
-      )}
-    </label>
-  );
-};
-
-/* ------------------------------ CategoryRow ----------------------------- */
-
-interface CategoryRowProps {
-  category: Category;
-  onClick: () => void;
-}
-
-const CategoryRow: FC<CategoryRowProps> = ({ category, onClick }) => {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex h-11.25 w-full items-center gap-3 rounded-lg border border-[#E5E5EA] bg-white px-3 text-left min-[360px]:gap-4 min-[360px]:px-4"
-    >
-      <span className="rounded-full w-[39.04px] h-[39.04px] shrink-0 bg-[#E6E6E6] items-center flex justify-center">
-        <img src={category.image} alt="" />
-      </span>
-
-      <span className="min-w-0 flex-1 truncate font-jakarta text-[15px] font-semibold text-[#1A2B4C] min-[360px]:text-[16px]">
-        {category.name}
-      </span>
-
-      <IoChevronForward className="h-[18px] w-[18px] shrink-0 text-[#1A2B4C]" />
-    </button>
-  );
-};
-
-/* ------------------- Second screen (opened by the click icon) ------------- */
-
-interface CategoryScreenProps {
-  category: Category;
-  onBack: () => void;
-}
+/* ============================= SECOND SCREEN ============================== */
 
 type Screen = "products" | "options" | "detail";
 
@@ -314,7 +127,7 @@ interface View {
 // Only these cards open the detail screen
 const CLICKABLE_IDS = [1, 2, 3];
 
-// Read the view from the browser history state (survives a refresh, URL untouched)
+// Read the view from the browser history state (survives a refresh)
 const getViewFromState = (state: unknown): View => {
   const s = (state as { screen?: string; item?: number } | null) ?? {};
   if (s.screen === "detail" && s.item && CLICKABLE_IDS.includes(s.item)) {
@@ -326,16 +139,15 @@ const getViewFromState = (state: unknown): View => {
   return { screen: "products", itemId: null };
 };
 
-const CategoryScreen: FC<CategoryScreenProps> = ({ onBack }) => {
+const CategoryScreen: FC<{ onBack: () => void }> = ({ onBack }) => {
   const navigate = useNavigate();
-
   const [view, setView] = useState<View>(() =>
     getViewFromState(window.history.state),
   );
   const { screen, itemId } = view;
+  const [quantity, setQuantity] = useState(1);
 
-  // One-time cleanup: remove any leftover ?screen=... from the address bar
-  // while keeping the history state, so the URL reads plain /category
+  // Remove any leftover ?screen=... so the URL reads plain /category
   useEffect(() => {
     if (window.location.search) {
       window.history.replaceState(
@@ -352,22 +164,18 @@ const CategoryScreen: FC<CategoryScreenProps> = ({ onBack }) => {
     if (current?.screen === next && (current?.item ?? null) === (id ?? null)) {
       return;
     }
-
     window.history.pushState(
-      { ...(window.history.state ?? {}), screen: next, item: id ?? null },
+      { ...(current ?? {}), screen: next, item: id ?? null },
       "",
-      window.location.pathname, // no query string, so the URL stays /category
+      window.location.pathname,
     );
     setView({ screen: next, itemId: id ?? null });
+    window.scrollTo(0, 0);
   };
 
   const goBack = () => {
-    if (window.history.state?.screen) {
-      // The popstate listener below updates the view
-      window.history.back();
-    } else {
-      setView({ screen: "products", itemId: null });
-    }
+    if (window.history.state?.screen) window.history.back();
+    else setView({ screen: "products", itemId: null });
   };
 
   // Keep in sync with the browser/phone back and forward buttons
@@ -377,74 +185,55 @@ const CategoryScreen: FC<CategoryScreenProps> = ({ onBack }) => {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  const handleBack = () => {
-    if (screen === "products")
-      onBack(); // back to the category list
-    else goBack(); // detail -> options -> products
-  };
-
-  const selectedItem = optionProducts.find((p) => p.id === itemId);
-
-  // ---- Quantity and cart total (must live inside the component) ----
-  const [quantity, setQuantity] = useState(1);
-
-  // Back to 1 whenever a different item is opened
+  // Quantity goes back to 1 whenever a different item is opened
   useEffect(() => {
     setQuantity(1);
   }, [itemId]);
 
-  // "N1,450.07" -> 145007 (kept in kobo so the maths has no decimal errors)
+  const selectedItem = optionProducts.find((p) => p.id === itemId);
+
+  // "N1,450.07" -> 145007 (kobo, so the maths has no decimal errors)
   const unitKobo = selectedItem
     ? Math.round(parseFloat(selectedItem.price.replace(/[^0-9.]/g, "")) * 100)
     : 0;
-
   const totalPrice = ((unitKobo * quantity) / 100).toLocaleString("en-NG", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
 
-  // Save the item with the quantity chosen, then open the cart page
+  // Save the item with the chosen quantity, then open the cart page
   const handleAddToCart = () => {
     if (!selectedItem) return;
-
-    addToCart({
-      id: selectedItem.id,
-      name: selectedItem.name,
-      price: selectedItem.price, // unit price; the cart multiplies by quantity
-      image: selectedItem.image,
-      quantity,
-    });
-
+    const { id, name, price, image } = selectedItem;
+    addToCart({ id, name, price, image, quantity });
     navigate("/cart");
   };
 
   return (
-    <>
-      <div className="min-h-dvh w-full overflow-x-hidden bg-[#F9F9F9] px-4 pb-24">
-        {/* Header: back arrow, title, grid icon (stays on all screens) */}
-        <div className="flex items-center justify-between gap-2 px-2 pt-6 min-[360px]:px-4">
-          <div className="flex min-w-0 items-center gap-3 min-[360px]:gap-4.5">
+    <div className="min-h-dvh w-full overflow-x-hidden bg-[#F9F9F9] px-3 pb-28 min-[360px]:px-4">
+      <div className={CONTAINER}>
+        {/* Header */}
+        <div className="flex items-center justify-between gap-2 px-2 pt-6">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
-              onClick={handleBack}
+              onClick={screen === "products" ? onBack : goBack}
               aria-label="Go back"
-              className="flex shrink-0 items-center"
+              className="flex shrink-0 cursor-pointer items-center"
             >
               <IoArrowBackOutline className="h-6 w-6 text-[#121212]" />
             </button>
-
-            <h1 className="min-w-0 truncate font-semibold text-[#2C3E50] text-[16px]">
+            <h1 className="truncate text-[16px] font-semibold text-[#2C3E50] md:text-[20px]">
               {screen === "detail" && selectedItem
                 ? selectedItem.name
                 : "Vegetables"}
             </h1>
           </div>
-
           <button
             type="button"
             onClick={() => (screen === "products" ? goTo("options") : goBack())}
             aria-label="Open options"
-            className="mt-2 shrink-0 min-[360px]:mr-4"
+            className="shrink-0 cursor-pointer"
           >
             <img src={click} alt="" className="h-6 w-6" />
           </button>
@@ -453,82 +242,69 @@ const CategoryScreen: FC<CategoryScreenProps> = ({ onBack }) => {
         {screen === "products" ? (
           <>
             {/* Search pill: tapping it opens the options screen */}
-            <div className="mt-6 px-2 min-[360px]:px-4">
-              <div className="relative">
-                {/* text-[16px] stops iOS Safari from zooming in on focus */}
-                <input
-                  type="text"
-                  readOnly
-                  onFocus={() => goTo("options")}
-                  onClick={() => goTo("options")}
-                  placeholder="Search fruits & vegetables"
-                  aria-label="Search fruits and vegetables"
-                  className="h-11 w-full min-w-0 cursor-pointer rounded-full bg-[#F3EDF7] pl-11 pr-4 text-[16px] font-medium text-[#1A2B4C] outline-none placeholder:text-[#9A9AA3]"
-                />
-
-                <AiOutlineSearch className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#121212]" />
-              </div>
+            <div className="relative mt-6 md:max-w-md">
+              <input
+                type="text"
+                readOnly
+                onFocus={() => goTo("options")}
+                onClick={() => goTo("options")}
+                placeholder="Search fruits & vegetables"
+                aria-label="Search fruits and vegetables"
+                className={`cursor-pointer ${SEARCH_INPUT}`}
+              />
+              <AiOutlineSearch className={SEARCH_ICON} />
             </div>
 
-            {/* Products: 8 cards, 2 per row */}
-            <div className="mt-6 grid grid-cols-2 gap-2 min-[360px]:gap-3">
+            <div className={GRID}>
               {products.map((product) => (
                 <div
                   key={product.id}
-                  className="min-h-52 w-full min-w-0 rounded-lg border border-[#D9D9D9] bg-white pb-3"
+                  className="flex min-w-0 flex-col rounded-lg border border-[#D9D9D9] bg-white p-3 text-[#1A2B4C]"
                 >
                   <img
                     src={product.image}
                     alt=""
-                    className="mx-auto mt-4 flex h-24.5 w-35.75 max-w-[90%] items-center justify-center object-contain"
+                    className="mx-auto h-24.5 w-full object-contain md:h-32"
                   />
-
-                  <div className="ml-3 flex min-w-0 flex-col text-[#1A2B4C]">
-                    <h4 className="truncate pr-3 text-[14px] font-normal text-[#1A2B4C] min-[380px]:text-[16px]">
-                      {product.name}
-                    </h4>
-                    <p className="text-[13px] font-normal min-[380px]:text-[14px]">
-                      {product.price}
-                    </p>
-                  </div>
-
-                  <div className="mt-2 flex justify-between gap-2 px-3">
+                  <h2 className="mt-2 truncate text-[14px] min-[380px]:text-[16px]">
+                    {product.name}
+                  </h2>
+                  <p className="text-[13px] min-[380px]:text-[14px]">
+                    {product.price}
+                  </p>
+                  <div className="mt-2 flex items-center justify-between gap-2">
                     <p className="min-w-0 truncate text-[11px] font-medium text-[#7F8C8D] min-[380px]:text-[12px]">
                       Uploaded {product.uploaded}
                     </p>
-                    <div className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-[7.43px] bg-[#E8DEF8] pb-1 text-[#4A4459]">
-                      <button
-                        type="button"
-                        aria-label={`Add ${product.name} to cart`}
-                      >
-                        +
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Add ${product.name} to cart`}
+                      className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#E8DEF8] text-[#4A4459]"
+                    >
+                      +
+                    </button>
                   </div>
                 </div>
               ))}
             </div>
           </>
         ) : screen === "options" ? (
-          /* Options screen: stays here after a refresh (kept in history state) */
-          <div className="mt-6 px-2 min-[360px]:px-4">
-            <div className="relative">
-              {/* text-[16px] stops iOS Safari from zooming in on focus */}
+          <>
+            <div className="relative mt-6 md:max-w-md">
               <input
                 type="text"
                 autoFocus
                 placeholder="Search fruits & vegetables"
                 aria-label="Search fruits and vegetables"
-                className="h-11 w-full min-w-0 rounded-full bg-[#F3EDF7] pl-11 pr-4 text-[16px] font-medium text-[#1A2B4C] outline-none placeholder:text-[#9A9AA3]"
+                className={SEARCH_INPUT}
               />
-
-              <AiOutlineSearch className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#121212]" />
+              <AiOutlineSearch className={SEARCH_ICON} />
             </div>
 
-            <div className="mt-6 flex flex-col gap-4 pb-6">
+            {/* One column on phones, up to four on desktops */}
+            <div className="mt-6 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {optionProducts.map((item) => {
                 const clickable = CLICKABLE_IDS.includes(item.id);
-
                 return (
                   <div
                     key={item.id}
@@ -542,164 +318,147 @@ const CategoryScreen: FC<CategoryScreenProps> = ({ onBack }) => {
                         ? (e) => e.key === "Enter" && goTo("detail", item.id)
                         : undefined
                     }
-                    className={`min-h-50.75 w-full max-w-70.75 rounded-lg border border-[#D9D9D9] bg-white pb-3 ${
+                    className={`min-w-0 rounded-lg border border-[#D9D9D9] bg-white p-4 text-[#1A2B4C] ${
                       clickable ? "cursor-pointer" : ""
                     }`}
                   >
                     <img
                       src={item.image}
                       alt=""
-                      className="mx-auto mt-4 h-24.5 w-full max-w-62.75 object-contain"
+                      className="mx-auto h-24.5 w-full object-contain"
                     />
-
-                    <div className="mx-auto flex w-[85%] min-w-0 flex-col items-start justify-center text-[#1A2B4C]">
-                      <h4 className="wrap-break-word text-[16px] font-normal">
-                        {item.name}
-                      </h4>
-                      <p className="text-[14px] font-normal">{item.price}</p>
-                    </div>
-
-                    <div className="mx-auto flex w-[85%] items-center justify-between gap-2">
+                    <h2 className="mt-2 wrap-break-word text-[16px]">
+                      {item.name}
+                    </h2>
+                    <p className="text-[14px]">{item.price}</p>
+                    <div className="flex items-center justify-between gap-2">
                       <p className="min-w-0 truncate text-[12px] font-medium text-[#7F8C8D]">
                         Uploaded {item.uploaded}
                       </p>
-                      <div className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-[7.43px] bg-[#E8DEF8] pb-1 text-[#4A4459]">
-                        <button
-                          type="button"
-                          aria-label={`Add ${item.name} to cart`}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          +
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        aria-label={`Add ${item.name} to cart`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#E8DEF8] text-[#4A4459]"
+                      >
+                        +
+                      </button>
                     </div>
                   </div>
                 );
               })}
             </div>
-          </div>
+          </>
         ) : (
-          /* Detail screen: opened by the first and second cards */
-          <div className="mt-6 px-2 pb-6 min-[360px]:px-4">
-            {selectedItem && (
-              <>
-                <div className="rounded-lg pb-4">
-                  <img
-                    src={selectedItem.image}
-                    alt=""
-                    className="mx-auto mt-4 h-auto max-h-41.75 w-full max-w-90.25 object-contain"
-                  />
-                </div>
-                <div className="flex min-w-0 flex-col px-2 min-[360px]:px-4">
-                  <h2 className="wrap-break-word text-[18px] font-semibold text-[#2C3E50] min-[380px]:text-[20px]">
-                    {selectedItem.name}
-                  </h2>
-                  {/* Live amount: changes with the quantity chosen below */}
-                  <p className="text-[15px] font-semibold text-[#1A2B4C] min-[380px]:text-[16px]">
-                    N{totalPrice}
-                  </p>
-                  <p className="mt-1 text-[12px] font-medium text-[#7F8C8D]">
-                    Uploaded {selectedItem.uploaded}
-                  </p>
-                </div>
+          selectedItem && (
+            /* Detail: stacked on phones, image beside details from tablets up */
+            <div className="mt-6 px-2 md:grid md:grid-cols-2 md:items-start md:gap-8">
+              <img
+                src={selectedItem.image}
+                alt=""
+                className="mx-auto max-h-41.75 w-full max-w-90.25 object-contain md:max-h-96 md:rounded-lg md:bg-white md:p-6"
+              />
 
-                <p className="mt-8 px-2 text-[16px] font-semibold text-black min-[360px]:px-4">
-                  Product Details
+              <div className="min-w-0">
+                <h2 className="mt-4 wrap-break-word text-[18px] font-semibold text-[#2C3E50] md:mt-0 md:text-[24px]">
+                  {selectedItem.name}
+                </h2>
+                <p className="text-[16px] font-semibold text-[#1A2B4C]">
+                  N{totalPrice}
+                </p>
+                <p className="mt-1 text-[12px] font-medium text-[#7F8C8D]">
+                  Uploaded {selectedItem.uploaded}
                 </p>
 
-                <p className="mt-2 px-2 text-[12px] font-medium leading-relaxed text-[#2C3E50] min-[360px]:px-4">
+                <p className="mt-6 text-[16px] font-semibold text-black">
+                  Product Details
+                </p>
+                <p className="mt-2 text-[12px] leading-relaxed font-medium text-[#2C3E50] md:text-[14px]">
                   Freshly harvested tomatoes, carefully sorted and packed to
                   keep their natural taste. Ideal for stews, sauces, salads and
                   everyday cooking.
                 </p>
 
-                <p className="mt-10 px-2 text-[12px] font-bold text-[#1A2B4C] min-[360px]:px-4">
+                <p className="mt-8 text-[12px] font-bold text-[#1A2B4C]">
                   You may also like
                 </p>
-                <div className="mt-2 grid grid-cols-4 gap-2 min-[360px]:px-2">
+                <div className="mt-2 grid grid-cols-4 gap-2">
                   {homeCategories.map((cat) => (
                     <div
                       key={cat.id}
-                      className="mt-1 min-h-17 w-full min-w-0 rounded-lg border border-[#D9D9D9] bg-white pb-1"
+                      className="min-w-0 rounded-lg border border-[#D9D9D9] bg-white py-1"
                     >
                       <img
                         src={cat.image}
                         alt=""
-                        className="mx-auto mt-1 h-auto max-w-full"
+                        className="mx-auto h-12 w-full object-contain"
                       />
                       <div className="flex items-center justify-center gap-1 px-0.5">
-                        <span className="block min-w-0 truncate text-center text-[10px] font-medium leading-tight text-[#2C3E50] min-[380px]:text-[11px]">
+                        <span className="min-w-0 truncate text-[10px] font-medium text-[#2C3E50] min-[380px]:text-[11px]">
                           {cat.label}
                         </span>
-
                         <img src={plus} alt="" className="shrink-0" />
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="mt-14 flex gap-5.5">
-                  <div className="ml-2.5 mt-0.5 flex h-10 w-31.25 items-center justify-center gap-2.5 rounded-[10px] border border-[#1A2B4C] bg-white text-[#2C3E50]">
+                {/* Quantity and button share the row, wrapping if very narrow */}
+                <div className="mt-10 flex flex-wrap items-center gap-3">
+                  <div className="flex h-11 w-31.25 items-center justify-center gap-2.5 rounded-[10px] border border-[#1A2B4C] bg-white text-[#2C3E50]">
                     <button
                       type="button"
                       aria-label="Decrease quantity"
                       disabled={quantity === 1}
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      className="p-1 disabled:opacity-40"
+                      className="cursor-pointer p-2 disabled:opacity-40"
                     >
                       <FaMinus />
                     </button>
-
                     <p className="min-w-5 text-center">{quantity}</p>
-
                     <button
                       type="button"
                       aria-label="Increase quantity"
                       onClick={() => setQuantity((q) => q + 1)}
-                      className="p-1"
+                      className="cursor-pointer p-2"
                     >
                       <FaPlus />
                     </button>
                   </div>
-
                   <button
                     type="button"
                     onClick={handleAddToCart}
                     aria-label={`Add ${quantity} ${selectedItem.name} to cart`}
-                    className="flex h-11 w-55.5 cursor-pointer items-center justify-center gap-3 rounded-[10px] border bg-[#1A2B4C] text-white active:scale-[0.98]"
+                    className="flex h-11 min-w-44 flex-1 cursor-pointer items-center justify-center gap-3 rounded-[10px] bg-[#1A2B4C] text-[16px] font-semibold text-white active:scale-[0.98]"
                   >
-                    <p className="text-[16px] font-semibold">Add To Cart</p>
+                    Add To Cart
                     <FaShoppingCart className="h-5 w-5" />
                   </button>
                 </div>
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+          )
         )}
       </div>
-    </>
+    </div>
   );
 };
 
-/* ========================================================================== */
-/*                                    PAGE                                    */
-/* ========================================================================== */
+/* ================================== PAGE ================================== */
 
 const CategoryPage: FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Category id sent by the Home page: navigate("/category", { state: { category: "..." } })
+  // Category id sent by the Home page
   const stateCategoryId = (location.state as { category?: string } | null)
     ?.category;
 
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(
     () => {
-      // Coming from the Home page card
       const fromState = categories.find((c) => c.id === stateCategoryId);
       if (fromState) return fromState;
-
       // Browser refresh: reopen the screen that was open before it
       if (!isPageReload()) return null;
       const savedId = sessionStorage.getItem(SELECTED_CATEGORY_KEY);
@@ -707,9 +466,8 @@ const CategoryPage: FC = () => {
     },
   );
 
-  // Open the category from the router state (also covers the page already
-  // being mounted when the state arrives), then clear the state so the route
-  // stays a plain /category and a later refresh doesn't reopen it by itself.
+  // Open the category from the router state, then clear the state so a later
+  // refresh doesn't reopen it by itself
   useEffect(() => {
     const match = categories.find((c) => c.id === stateCategoryId);
     if (match) {
@@ -719,9 +477,7 @@ const CategoryPage: FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stateCategoryId]);
 
-  // Remember the open screen so a refresh can bring it back.
-  // The cleanup clears it when the screen is closed or the page is left,
-  // so the next normal visit starts on the category list again.
+  // Remember the open screen for a refresh; cleared when it is closed or left
   useEffect(() => {
     if (selectedCategory) {
       sessionStorage.setItem(SELECTED_CATEGORY_KEY, selectedCategory.id);
@@ -729,44 +485,65 @@ const CategoryPage: FC = () => {
     return () => sessionStorage.removeItem(SELECTED_CATEGORY_KEY);
   }, [selectedCategory]);
 
-  // Search filters the category list by name
-  const q = searchQuery.trim().toLowerCase();
-  const visibleCategories = q
-    ? categories.filter((c) => c.name.toLowerCase().includes(q))
-    : categories;
-
-  // Second screen: shown instead of the category list, same page
   if (selectedCategory) {
-    return (
-      <CategoryScreen
-        category={selectedCategory}
-        onBack={() => setSelectedCategory(null)}
-      />
-    );
+    return <CategoryScreen onBack={() => setSelectedCategory(null)} />;
   }
+
+  const q = searchQuery.trim().toLowerCase();
+  const visibleCategories = categories.filter((c) =>
+    c.name.toLowerCase().includes(q),
+  );
 
   return (
     <div className="min-h-dvh w-full overflow-x-hidden bg-[#F9F9F9] pb-28 font-jakarta">
-      <main className="mx-auto max-w-[640px] px-4 pt-6">
-        {/* Search Bar */}
-        <SearchBar value={searchQuery} onChange={setSearchQuery} />
+      <main className="mx-auto w-full max-w-160 px-3 pt-6 min-[360px]:px-4 lg:max-w-5xl">
+        <label className="flex h-11 w-full items-center gap-3 rounded-full bg-[#F3EDF7] px-4 md:max-w-md">
+          <IoSearchOutline className="h-[18px] w-[18px] shrink-0 text-[#49454F]" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search supermarkets, produ......"
+            aria-label="Search categories"
+            className="w-full min-w-0 bg-transparent text-[16px] text-[#1A2B4C] outline-none placeholder:text-[#7F8C8D]"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear search"
+              className="flex shrink-0 cursor-pointer text-[#7F8C8D]"
+            >
+              <IoCloseCircle className="h-[18px] w-[18px]" />
+            </button>
+          )}
+        </label>
 
         {visibleCategories.length === 0 ? (
-          <p className="px-4 py-10 text-center text-[14px] text-[#7F8C8D]">
+          <p className="px-4 py-10 text-center text-[14px] wrap-break-word text-[#7F8C8D]">
             No categories found for "{searchQuery}".
           </p>
         ) : (
-          <ul className="mt-6 flex flex-col gap-4">
+          <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {visibleCategories.map((cat) => (
-              <li key={cat.id}>
-                <CategoryRow
-                  category={cat}
+              <li key={cat.id} className="min-w-0">
+                <button
+                  type="button"
                   onClick={() => {
                     // Only "Fruits & Vegetables" opens the second screen for now
                     if (cat.id === "fruits-vegetables")
                       setSelectedCategory(cat);
                   }}
-                />
+                  className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg border border-[#E5E5EA] bg-white px-3 py-1 text-left min-[360px]:gap-4 min-[360px]:px-4"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E6E6E6]">
+                    <img src={cat.image} alt="" />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[#1A2B4C] min-[360px]:text-[16px]">
+                    {cat.name}
+                  </span>
+                  <IoChevronForward className="h-[18px] w-[18px] shrink-0 text-[#1A2B4C]" />
+                </button>
               </li>
             ))}
           </ul>
